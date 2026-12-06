@@ -76,6 +76,12 @@ public class BookPanel extends JPanel {
         add(resultSurface(), BorderLayout.CENTER);
         add(pagination(), BorderLayout.SOUTH);
         query.addActionListener(event -> runSearch());
+        query.getInputMap().put(KeyStroke.getKeyStroke(KeyEvent.VK_ESCAPE, 0), "clearBookSearch");
+        query.getActionMap().put("clearBookSearch", new AbstractAction() {
+            @Override public void actionPerformed(ActionEvent event) {
+                clearSearch();
+            }
+        });
         clearEmpty.addActionListener(event -> clearSearch());
         previous.addActionListener(event -> changePage(-1));
         next.addActionListener(event -> changePage(1));

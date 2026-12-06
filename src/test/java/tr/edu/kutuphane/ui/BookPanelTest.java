@@ -84,6 +84,14 @@ class BookPanelTest {
             query.setText("olmayan");
             button(panel, "Ara").doClick(0);
             assertEquals(0, table.getRowCount());
+            Object escape = query.getInputMap().get(KeyStroke.getKeyStroke("ESCAPE"));
+            assertNotNull(escape);
+            query.getActionMap().get(escape).actionPerformed(null);
+            assertEquals("", query.getText());
+            assertEquals(5, table.getRowCount());
+            query.setText("olmayan");
+            query.postActionEvent();
+            assertEquals(0, table.getRowCount());
             button(panel, "Sorguyu temizle").doClick(0);
             assertEquals(5, table.getRowCount());
         });
