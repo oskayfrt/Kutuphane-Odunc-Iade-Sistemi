@@ -8,8 +8,6 @@ import java.util.Objects;
 /** 1. kişi: Kitap işlemlerinin tek giriş noktası. */
 public class BookService {
     private final DynamicArray<Book> books = new DynamicArray<>();
-    private static final Locale TURKISH = Locale.forLanguageTag("tr-TR");
-    private long nextBookNumber = 1;
 
     public int count() { return books.size(); }
 
@@ -21,13 +19,6 @@ public class BookService {
             throw new IllegalArgumentException("Yeni kayıtta mevcut stok toplam stoka eşit olmalı.");
         }
         books.add(book);
-        if (book.id().matches("KT-[0-9]{6,9}")) {
-            nextBookNumber = Math.max(nextBookNumber, Long.parseLong(book.id().substring(3)) + 1);
-        }
-    }
-
-    public String nextBookId() {
-        return String.format(Locale.ROOT, "KT-%06d", nextBookNumber);
     }
 
     /** Mevcut stok doğrudan düzenlenmez; ödünçteki adet korunarak hesaplanır. */
@@ -68,28 +59,12 @@ public class BookService {
 
     public enum SearchField { TITLE, AUTHOR, ISBN }
 
-    /** Searches all catalog fields in one pass, keeping insertion order and unique results. */
-    public DynamicArray<Book> search(String query) {
-        String term = normalizedQuery(query);
-        if (term.isEmpty()) return findAll();
-        String isbnTerm = isbnQuery(term);
-        DynamicArray<Book> results = new DynamicArray<>();
-        for (int i = 0; i < books.size(); i++) {
-            Book book = books.get(i);
-            if (book.title().toLowerCase(TURKISH).contains(term)
-                    || book.author().toLowerCase(TURKISH).contains(term)
-                    || (!isbnTerm.isEmpty() && book.isbn().toLowerCase(TURKISH).contains(isbnTerm))) {
-                results.add(book);
-            }
-        }
-        return results;
-    }
-
     /** Kısmi eşleşme, O(n). Türkçe harfler Türkçe locale ile karşılaştırılır. */
     public DynamicArray<Book> search(String query, SearchField field) {
         Objects.requireNonNull(field, "Arama alanı gerekli.");
-        String term = normalizedQuery(query);
-        if (field == SearchField.ISBN) term = isbnQuery(term);
+        String term = query == null ? "" : query.strip();
+        term = field == SearchField.ISBN ? term.replaceAll("[\\s-]", "") : term;
+        term = term.toLowerCase(Locale.forLanguageTag("tr"));
         DynamicArray<Book> results = new DynamicArray<>();
         for (int i = 0; i < books.size(); i++) {
             Book book = books.get(i);
@@ -98,16 +73,10 @@ public class BookService {
                 case AUTHOR -> book.author();
                 case ISBN -> book.isbn();
             };
-            if (value.toLowerCase(TURKISH).contains(term)) results.add(book);
+            if (value.toLowerCase(Locale.forLanguageTag("tr")).contains(term)) results.add(book);
         }
         return results;
     }
-
-    private static String normalizedQuery(String query) {
-        return query == null ? "" : query.strip().toLowerCase(TURKISH);
-    }
-
-    private static String isbnQuery(String term) { return term.replaceAll("[\\s-]", ""); }
 
     /** LoanService entegrasyon noktası: başarılı ödünçte bir kopya ayırır. */
     public Book borrowCopy(String id) {
