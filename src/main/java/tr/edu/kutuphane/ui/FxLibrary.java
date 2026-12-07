@@ -1,0 +1,263 @@
+package tr.edu.kutuphane.ui;
+
+import java.io.IOException;
+import java.nio.file.Path;
+import java.util.Arrays;
+import javafx.animation.FadeTransition;
+import javafx.application.Application;
+import javafx.geometry.Pos;
+import javafx.scene.Node;
+import javafx.scene.Scene;
+import javafx.scene.control.*;
+import javafx.scene.image.Image;
+import javafx.scene.image.ImageView;
+import javafx.scene.input.KeyCode;
+import javafx.scene.layout.*;
+import javafx.stage.Stage;
+import javafx.util.Duration;
+import tr.edu.kutuphane.service.AccountService;
+import tr.edu.kutuphane.service.AccountService.Role;
+import tr.edu.kutuphane.service.AccountService.Session;
+import tr.edu.kutuphane.service.BookService;
+import tr.edu.kutuphane.service.LoanService;
+import tr.edu.kutuphane.service.MemberService;
+
+public final class FxLibrary extends Application {
+    private enum Mode { SETUP, LOGIN, REGISTER }
+
+    private final BookService books = new BookService();
+    private final MemberService members = new MemberService();
+    private final LoanService loans = new LoanService(books, members);
+    private final StackPane root = new StackPane();
+    private AccountService accounts;
+    private Session session;
+    private FxFilm film;
+    private Image openBook;
+
+    @Override public void start(Stage stage) {
+        stage.setTitle("Kütüphane Ödünç ve İade Takip Sistemi");
+        stage.setMinWidth(780);
+        stage.setMinHeight(580);
+        Scene scene = new Scene(root, 1180, 740);
+        scene.getStylesheets().add(getClass().getResource("library-fx.css").toExternalForm());
+        scene.setOnKeyPressed(event -> {
+            if (event.getCode() == KeyCode.ESCAPE && film != null) film.finish();
+        });
+        stage.setScene(scene);
+        try {
+            accounts = new AccountService(Path.of("data", "accounts.properties"));
+            login(accounts.needsSetup() ? Mode.SETUP : Mode.LOGIN);
+        } catch (IOException | IllegalArgumentException error) {
+            show(new Label("Yerel hesap dosyası açılamadı."));
+        }
+        stage.show();
+    }
+
+    @Override public void stop() {
+        if (session != null) session.close();
+    }
+
+    private void login(Mode mode) {
+        TextField username = new TextField();
+        PasswordField password = new PasswordField();
+        PasswordField repeat = new PasswordField();
+        ComboBox<Role> role = new ComboBox<>();
+        role.getItems().addAll(Role.STUDENT, Role.VISITOR);
+        role.setValue(Role.STUDENT);
+        Label feedback = new Label();
+        feedback.setWrapText(true);
+        String title = switch (mode) {
+            case LOGIN -> "Giriş yap";
+            case REGISTER -> "Kayıt ol";
+            case SETUP -> "İlk kurulum";
+        };
+        Button submit = new Button(title);
+        submit.getStyleClass().add("primary");
+        submit.setDefaultButton(true);
+        submit.setMaxWidth(Double.MAX_VALUE);
+        VBox card = new VBox(12, heading(title), field("Kullanıcı adı", username), field("Şifre", password));
+        card.getStyleClass().add("login");
+        card.setMaxSize(395, Region.USE_PREF_SIZE);
+        if (mode != Mode.LOGIN) card.getChildren().add(field("Şifreyi tekrar gir", repeat));
+        if (mode == Mode.REGISTER) card.getChildren().add(field("Hesap türü", role));
+        card.getChildren().addAll(feedback, submit);
+        if (mode != Mode.SETUP) {
+            Button change = new Button(mode == Mode.LOGIN ? "Kayıt ol" : "Girişe dön");
+            change.setMaxWidth(Double.MAX_VALUE);
+            change.setOnAction(event -> login(mode == Mode.LOGIN ? Mode.REGISTER : Mode.LOGIN));
+            card.getChildren().add(change);
+        }
+        submit.setOnAction(event -> {
+            char[] secret = password.getText().toCharArray();
+            try {
+                if (mode == Mode.LOGIN) {
+                    session = accounts.login(username.getText(), secret);
+                    if (session == null) {
+                        feedback.setText("Kullanıcı adı veya şifre hatalı.");
+                        return;
+                    }
+                    transition("library-login.zip", this::workspace);
+                } else {
+                    if (!password.getText().equals(repeat.getText())) throw new IllegalArgumentException("Şifreler eşleşmiyor.");
+                    if (mode == Mode.SETUP) accounts.setupAdmin(username.getText(), secret);
+                    else accounts.register(username.getText(), secret, role.getValue());
+                    login(Mode.LOGIN);
+                }
+            } catch (IOException | IllegalArgumentException error) {
+                feedback.setText(error.getMessage());
+            } finally {
+                Arrays.fill(secret, '\0');
+            }
+        });
+        show(new StackPane(backdrop("welcome-book.jpg"), card));
+    }
+
+    private void workspace() {
+        boolean staff = session.role().canManageLibrary();
+        String catalogueName = staff ? "Kitap yönetimi" : "Katalog";
+        FxCatalog catalogue = new FxCatalog(books, staff);
+        BorderPane layout = new BorderPane();
+        StackPane content = new StackPane();
+        content.getStyleClass().add("workspace");
+        layout.setCenter(new StackPane(backdrop("home-background.png"), content));
+        VBox navigation = new VBox(8, heading("Kütüphane"));
+        navigation.getStyleClass().add("sidebar");
+        navigation.setPrefWidth(225);
+        ToggleGroup group = new ToggleGroup();
+        ToggleButton home = link(navigation, group, "Ana sayfa", () -> {
+            Button open = new Button(staff ? "Kitap yönetimini aç" : "Kataloğu aç");
+            open.getStyleClass().add("primary");
+            VBox intro = new VBox(14, heading(staff ? "Koleksiyonu yönet" : "Kütüphane kataloğu"), open);
+            intro.getStyleClass().add("hero");
+            ImageView cover = backdrop("welcome-book.jpg");
+            if (openBook != null) cover.setImage(openBook);
+            StackPane hero = new StackPane(cover, intro);
+            StackPane.setAlignment(intro, Pos.CENTER_LEFT);
+            open.setOnAction(event -> group.getToggles().stream()
+                    .filter(toggle -> catalogueName.equals(((ToggleButton) toggle).getText()))
+                    .findFirst().ifPresent(toggle -> ((ToggleButton) toggle).fire()));
+            content.getChildren().setAll(hero);
+        });
+        link(navigation, group, catalogueName, () -> {
+            catalogue.refresh();
+            content.getChildren().setAll(catalogue);
+        });
+
+        if (staff) {
+            link(navigation, group, "Üye yönetimi", () -> module(content, "Üye yönetimi", "Kayıtlı üye: " + members.count()));
+            link(navigation, group, "Ödünç / İade", () -> module(content, "Ödünç / İade", "Kayıtlı ödünç: " + loans.count()));
+            link(navigation, group, "Bekleme kuyruğu", () -> module(content, "Bekleme kuyruğu", "Bu modül geliştirme aşamasında."));
+            link(navigation, group, "Kayıt / Yükleme", () -> module(content, "Kayıt / Yükleme", "Bu modül geliştirme aşamasında."));
+        }
+        Region spacer = new Region();
+        VBox.setVgrow(spacer, Priority.ALWAYS);
+        navigation.getChildren().addAll(spacer, new Label(session.username() + " · " + session.role()));
+        if (session.role() == Role.ADMIN) {
+            Button grant = new Button("Personel yetkisi ver");
+            grant.setOnAction(event -> grantStaff());
+            navigation.getChildren().add(grant);
+        }
+        Button logout = new Button("Çıkış yap");
+        logout.setMaxWidth(Double.MAX_VALUE);
+        logout.setOnAction(event -> {
+            session.close();
+            session = null;
+            transition("library-exit.zip", () -> login(Mode.LOGIN));
+        });
+        navigation.getChildren().add(logout);
+        layout.setLeft(navigation);
+        home.fire();
+        show(layout);
+    }
+
+    private void grantStaff() {
+        TextInputDialog dialog = new TextInputDialog();
+        dialog.initOwner(root.getScene().getWindow());
+        dialog.setTitle("Personel yetkisi ver");
+        dialog.setHeaderText("Personel olarak yetkilendirilecek hesabı seç");
+        dialog.setContentText("Kullanıcı adı");
+        dialog.showAndWait().ifPresent(username -> {
+            try {
+                accounts.grantStaff(session, username);
+                notice(Alert.AlertType.INFORMATION, "Personel yetkisi verildi.");
+            } catch (IOException | IllegalArgumentException | SecurityException error) {
+                notice(Alert.AlertType.ERROR, error.getMessage());
+            }
+        });
+    }
+
+    private void notice(Alert.AlertType type, String message) {
+        Alert alert = new Alert(type, message);
+        alert.initOwner(root.getScene().getWindow());
+        alert.showAndWait();
+    }
+
+    private void transition(String asset, Runnable after) {
+        ImageView frames = backdrop("welcome-book.jpg");
+        Button skip = new Button("Geç");
+        StackPane layer = new StackPane(frames, skip);
+        StackPane.setAlignment(skip, Pos.BOTTOM_RIGHT);
+        StackPane.setMargin(skip, new javafx.geometry.Insets(20));
+        FxFilm player = new FxFilm(frames);
+        film = player;
+        skip.setOnAction(event -> player.finish());
+        show(layer);
+        player.play(asset, () -> {
+            if ("library-login.zip".equals(asset) && player.hasFrame()) openBook = frames.getImage();
+            film = null;
+            after.run();
+        });
+    }
+
+    private void show(Node view) {
+        root.getChildren().setAll(view);
+        FadeTransition fade = new FadeTransition(Duration.millis(180), view);
+        fade.setFromValue(0.72);
+        fade.setToValue(1);
+        fade.play();
+    }
+
+    private ImageView backdrop(String asset) {
+        ImageView image = new ImageView(new Image(getClass().getResource(asset).toExternalForm(), true));
+        image.setPreserveRatio(true);
+        image.parentProperty().addListener((property, oldParent, parent) -> {
+            image.fitWidthProperty().unbind();
+            image.fitHeightProperty().unbind();
+            if (parent instanceof Region region) {
+                image.fitWidthProperty().bind(region.widthProperty());
+                image.fitHeightProperty().bind(region.heightProperty());
+            }
+        });
+        image.setSmooth(true);
+        return image;
+    }
+
+    private static ToggleButton link(VBox box, ToggleGroup group, String title, Runnable open) {
+        ToggleButton button = new ToggleButton(title);
+        button.setToggleGroup(group);
+        button.setMaxWidth(Double.MAX_VALUE);
+        button.getStyleClass().add("nav");
+        button.setOnAction(event -> { button.setSelected(true); open.run(); });
+        box.getChildren().add(button);
+        return button;
+    }
+
+    private static void module(StackPane content, String title, String status) {
+        VBox page = new VBox(12, heading(title), new Label(status));
+        page.getStyleClass().add("workspace");
+        content.getChildren().setAll(page);
+    }
+
+    static Label heading(String text) {
+        Label heading = new Label(text);
+        heading.getStyleClass().add("heading");
+        return heading;
+    }
+
+    static VBox field(String title, Control control) {
+        Label label = new Label(title);
+        label.setLabelFor(control);
+        control.setMaxWidth(Double.MAX_VALUE);
+        return new VBox(5, label, control);
+    }
+}

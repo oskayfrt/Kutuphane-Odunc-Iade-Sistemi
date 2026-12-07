@@ -9,18 +9,17 @@ kuyruğu oluşturmak ve kendi veri yapılarımızı kullanmaktır.
 - JDK 17 veya Java 17 hedefini destekleyen daha yeni bir JDK
 - Maven 3.9+ (ilk derlemede eklentilerin indirilmesi için internet)
 - Git; ekip deposu için GitHub hesabı
-- Swing arayüzü için grafik masaüstü ortamı
+- JavaFX arayüzü için grafik masaüstü ortamı
 
 Proje kökünde:
 
 ```sh
 mvn clean verify
-java -jar target/kutuphane-sistemi-1.0-SNAPSHOT.jar
+mvn javafx:run
 ```
 
 NetBeans'te **Open Project** ile `pom.xml` bulunan klasörü açın. JDK 17 seçin;
-ana sınıf `tr.edu.kutuphane.Main` olur. Uygulama ana pencereyle açılır; **Modüller**
-menüsündeki seçimler ilgili başlangıç panelini gösterir.
+İlk açılışta yerel yönetici hesabını oluşturun. Girişten sonra sol menüden kitap yönetimine veya kataloğa geçin.
 
 ## Mevcut kapsam
 
@@ -29,8 +28,8 @@ alanlara `id()`, `title()` gibi erişilir. Modeller değişmezdir; güncelleme y
 kayıt oluşturularak yapılacaktır. `Loan.returnedDate()` iade öncesinde null olabilir.
 
 Fırat Oskay'ın kitap modülü: özel DynamicArray, kitap ekleme/silme/güncelleme,
-ad/yazar/ISBN ile kısmi arama, toplam/mevcut stok ve BookPanel ekranı hazırdır.
-`Modüller > Kitap Yönetimi` ile açılır. Başlangıçta kayıt yoktur; veriler bellektedir
+ad/yazar/ISBN ile kısmi arama, toplam/mevcut stok ve JavaFX kitap ekranı (`FxCatalog`) hazırdır.
+**Kitap yönetimi** ile açılır. Başlangıçta kayıt yoktur; veriler bellektedir
 ve uygulama kapanınca silinir. ISBN ayraçları temizlenir; uzunluk/karakter denetimi
 vardır, ISBN sağlama hanesi doğrulanmaz.
 
@@ -39,7 +38,7 @@ ekip üyelerinin geliştireceği iskeletlerdir. Kitap servisindeki stok API'si �
 entegrasyonuna hazırdır; henüz LoanService'e bağlanmamıştır.
 
 Fırat'ın sprint raporu ve servis sözleşmesi: [Kitap modülü](docs/firat-oskay/README.md).
-Otomatik testler `mvn clean test`, çalıştırılabilir JAR `mvn clean verify` ile üretilir.
+Otomatik testler `mvn clean test`, proje paketi `mvn clean verify` ile üretilir.
 
 ## Paket yapısı
 
@@ -74,7 +73,7 @@ src/main/java/tr/edu/kutuphane/
   veri yapılarını taklit etmeyin. Diziler ve kendi düğüm sınıflarınızı kullanın.
 - Yeni metot imzalarını birlikte kararlaştırın; sınır durumlarını ve hata
   davranışlarını belgeleyin. TODO'ları çalışan uygulama ve anlamlı testlerle tamamlayın.
-- İş kuralları servislerde, kullanıcı etkileşimi Swing panellerinde yer alır.
+- İş kuralları servislerde, kullanıcı etkileşimi JavaFX ekranlarında yer alır.
   Ortak BookService/MemberService örnekleri LoanService'e aktarılır.
 - Her kişi `feature/kitap`, `feature/uye`, `feature/odunc-iade` veya
   `feature/entegrasyon` dalında çalışsın. Küçük commit'ler ve pull request kullanın.
