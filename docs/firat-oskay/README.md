@@ -8,10 +8,10 @@
 | [02](sprint-02/README.md) | Özel dinamik dizi |
 | [03](sprint-03/README.md) | Kitap kayıt işlemleri |
 | [04](sprint-04/README.md) | Arama ve stok takibi |
-| [05](sprint-05/README.md) | Swing kitap ekranı |
+| [05](sprint-05/README.md) | Kitap ekranı ve JavaFX geçişi |
 | [06](sprint-06/README.md) | Test ve entegrasyon |
 
-Raporlar mevcut çalışmayı altı sunum konusu üzerinden belgeliyor. Kitap ekranı güncellemesi `ed415b7` commit’inde yer alıyor.
+Raporlar mevcut çalışmayı altı sunum konusu üzerinden belgeliyor. İlk kitap ekranı Swing ile geliştirildi. Güncel JavaFX sürümü PR #10 ile ana dala eklendi.
 
 ## Çalıştırma
 
