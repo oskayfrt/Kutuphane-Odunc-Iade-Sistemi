@@ -1,5 +1,6 @@
 package tr.edu.kutuphane.service;
 
+import java.util.Locale;
 import java.util.Objects;
 import tr.edu.kutuphane.datastructures.DynamicArray;
 import tr.edu.kutuphane.datastructures.HashTableCustom;
@@ -41,6 +42,17 @@ public class MemberService {
     public DynamicArray<Member> findAll() {
         DynamicArray<Member> result = new DynamicArray<>();
         members.forEach((key, member) -> result.add(member));
+        return result;
+    }
+
+    /** Ad soyadda kısmi arama (büyük/küçük harf duyarsız). Boş aramada tüm üyeler döner. */
+    public DynamicArray<Member> searchByName(String text) {
+        Locale turkish = Locale.forLanguageTag("tr");
+        String wanted = text == null ? "" : text.strip().toLowerCase(turkish);
+        DynamicArray<Member> result = new DynamicArray<>();
+        members.forEach((key, member) -> {
+            if (member.fullName().toLowerCase(turkish).contains(wanted)) result.add(member);
+        });
         return result;
     }
 
