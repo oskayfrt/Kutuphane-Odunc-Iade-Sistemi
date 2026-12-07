@@ -51,4 +51,14 @@ class MemberServiceTest {
         assertThrows(IllegalArgumentException.class, () -> service.remove("yok"));
         assertThrows(IllegalArgumentException.class, () -> service.update("yok", "Ad", "a@b.com"));
     }
+
+    @Test void adaGoreKismiAramaYapilir() {
+        MemberService service = new MemberService();
+        service.add(sample());
+        service.add(new Member("U2", "İlker Kaya", "ilker@mail.com"));
+        assertEquals(1, service.searchByName("ayş").size());
+        assertEquals("U2", service.searchByName("ilker").get(0).id());
+        assertEquals(2, service.searchByName("").size());
+        assertEquals(0, service.searchByName("yok").size());
+    }
 }

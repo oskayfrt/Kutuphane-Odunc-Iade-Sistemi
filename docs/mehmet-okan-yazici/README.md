@@ -43,6 +43,7 @@ Dal: `mehmet-okan-yazici/feature-uye-yonetimi`. Sorumluluk: `Member`, `MemberSer
 | `remove(id)` | Silinen kaydı döndürür; üye yoksa `IllegalArgumentException` |
 | `findById(id)` | Bulunamazsa, boş veya `null` numarada `null` döner; numaranın baş/sonundaki boşluk yok sayılır |
 | `findAll()` | Bağımsız `DynamicArray` kopyası; sırası hash'e bağlıdır, sabit değildir |
+| `searchByName(text)` | Ad soyadın bir kısmıyla arar, büyük/küçük harf duyarsızdır, boş veya `null` aramada tüm üyeler döner. O(n) |
 | `count()` | Kayıtlı üye sayısı |
 
 Üye silme kuralı: iade edilmemiş kitabı olan üye silinemez. Bu kontrol `MemberPanel`'de, `LoanService.findByMemberId` ile yapılır; `MemberService` ödünç bilgisini bilmez (döngüsel bağımlılığı önlemek için). `MemberService.remove` doğrudan çağrılırsa bu kontrolü yapmaz.
@@ -50,4 +51,4 @@ Dal: `mehmet-okan-yazici/feature-uye-yonetimi`. Sorumluluk: `Member`, `MemberSer
 `FileStorage` için: üyeleri kaydederken `findAll()`, yüklerken `add()` kullanılmalıdır. `findAll()` sırası sabit olmadığı için dosya içeriği her kayıtta farklı sırada yazılabilir.
 
 ## Kontroller
-- `mvn clean verify`: başarılı. Birleştirme sonrası projenin tamamında 36 test, 0 hata, 0 başarısızlık.
+- `mvn clean verify`: başarılı. Birleştirme sonrası projenin tamamında 72 test, 0 hata, 0 başarısızlık.
