@@ -1,12 +1,12 @@
 package tr.edu.kutuphane;
 
-import javax.swing.SwingUtilities;
-import tr.edu.kutuphane.ui.MainFrame;
+import javafx.application.Application;
+import tr.edu.kutuphane.ui.FxLibrary;
 
 public final class Main {
     private Main() { }
 
     public static void main(String[] args) {
-        SwingUtilities.invokeLater(() -> new MainFrame().setVisible(true));
+        Application.launch(FxLibrary.class, args);
     }
 }
