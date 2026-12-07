@@ -36,9 +36,11 @@ public final class FxLibrary extends Application {
 
     @Override public void start(Stage stage) {
         stage.setTitle("Kütüphane Ödünç ve İade Takip Sistemi");
-        stage.setMinWidth(780);
-        stage.setMinHeight(580);
-        Scene scene = new Scene(root, 1180, 740);
+        var screen = javafx.stage.Screen.getPrimary().getVisualBounds();
+        stage.setMinWidth(Math.min(780, screen.getWidth() - 24));
+        stage.setMinHeight(Math.min(580, screen.getHeight() - 48));
+        Scene scene = new Scene(root, Math.min(1180, screen.getWidth() - 24),
+                Math.min(740, screen.getHeight() - 48));
         scene.getStylesheets().add(getClass().getResource("library-fx.css").toExternalForm());
         scene.setOnKeyPressed(event -> {
             if (event.getCode() == KeyCode.ESCAPE && film != null) film.finish();
@@ -51,6 +53,7 @@ public final class FxLibrary extends Application {
             show(new Label("Yerel hesap dosyası açılamadı."));
         }
         stage.show();
+        stage.centerOnScreen();
     }
 
     @Override public void stop() {
@@ -109,7 +112,7 @@ public final class FxLibrary extends Application {
                 Arrays.fill(secret, '\0');
             }
         });
-        show(new StackPane(backdrop("welcome-book.jpg"), card));
+        show(new StackPane(imageLayer(backdrop("welcome-book.jpg")), card));
     }
 
     private void workspace() {
@@ -119,10 +122,8 @@ public final class FxLibrary extends Application {
         BorderPane layout = new BorderPane();
         StackPane content = new StackPane();
         content.getStyleClass().add("workspace");
-        layout.setCenter(new StackPane(backdrop("home-background.png"), content));
-        VBox navigation = new VBox(8, heading("Kütüphane"));
-        navigation.getStyleClass().add("sidebar");
-        navigation.setPrefWidth(225);
+        layout.setCenter(new StackPane(imageLayer(backdrop("home-background.png")), content));
+        VBox navigation = new VBox(6, section("KÜTÜPHANE"));
         ToggleGroup group = new ToggleGroup();
         ToggleButton home = link(navigation, group, "Ana sayfa", () -> {
             Button open = new Button(staff ? "Kitap yönetimini aç" : "Kataloğu aç");
@@ -131,12 +132,22 @@ public final class FxLibrary extends Application {
             intro.getStyleClass().add("hero");
             ImageView cover = backdrop("welcome-book.jpg");
             if (openBook != null) cover.setImage(openBook);
-            StackPane hero = new StackPane(cover, intro);
-            StackPane.setAlignment(intro, Pos.CENTER_LEFT);
+            StackPane artwork = imageLayer(cover);
+            HBox.setHgrow(artwork, Priority.ALWAYS);
+            intro.setMinWidth(245);
+            intro.setPrefWidth(320);
+            intro.setAlignment(Pos.CENTER_LEFT);
+            HBox hero = new HBox(intro, artwork);
+            hero.getStyleClass().add("home-banner");
+            hero.setMaxHeight(370);
             open.setOnAction(event -> group.getToggles().stream()
                     .filter(toggle -> catalogueName.equals(((ToggleButton) toggle).getText()))
                     .findFirst().ifPresent(toggle -> ((ToggleButton) toggle).fire()));
-            content.getChildren().setAll(hero);
+            VBox page = new VBox(16, hero, summary());
+            hero.setMinHeight(170);
+            hero.setPrefHeight(300);
+            VBox.setVgrow(hero, Priority.ALWAYS);
+            content.getChildren().setAll(scroll(page, true));
         });
         link(navigation, group, catalogueName, () -> {
             catalogue.refresh();
@@ -144,18 +155,23 @@ public final class FxLibrary extends Application {
         });
 
         if (staff) {
+            navigation.getChildren().add(section("YÖNETİM"));
             link(navigation, group, "Üye yönetimi", () -> module(content, "Üye yönetimi", "Kayıtlı üye: " + members.count()));
             link(navigation, group, "Ödünç / İade", () -> module(content, "Ödünç / İade", "Kayıtlı ödünç: " + loans.count()));
             link(navigation, group, "Bekleme kuyruğu", () -> module(content, "Bekleme kuyruğu", "Bu modül geliştirme aşamasında."));
             link(navigation, group, "Kayıt / Yükleme", () -> module(content, "Kayıt / Yükleme", "Bu modül geliştirme aşamasında."));
         }
-        Region spacer = new Region();
-        VBox.setVgrow(spacer, Priority.ALWAYS);
-        navigation.getChildren().addAll(spacer, new Label(session.username() + " · " + session.role()));
+        Label username = new Label(session.username());
+        username.setWrapText(true);
+        Label role = section(session.role().toString());
+        VBox account = new VBox(3, username, role);
+        account.getStyleClass().add("account-card");
         if (session.role() == Role.ADMIN) {
-            Button grant = new Button("Personel yetkisi ver");
+            MenuItem grant = new MenuItem("Personel yetkisi ver");
             grant.setOnAction(event -> grantStaff());
-            navigation.getChildren().add(grant);
+            MenuButton accountMenu = new MenuButton("Hesap işlemleri", null, grant);
+            accountMenu.setMaxWidth(Double.MAX_VALUE);
+            account.getChildren().add(accountMenu);
         }
         Button logout = new Button("Çıkış yap");
         logout.setMaxWidth(Double.MAX_VALUE);
@@ -164,10 +180,56 @@ public final class FxLibrary extends Application {
             session = null;
             transition("library-exit.zip", () -> login(Mode.LOGIN));
         });
-        navigation.getChildren().add(logout);
-        layout.setLeft(navigation);
+        ScrollPane links = scroll(navigation, false);
+        VBox.setVgrow(links, Priority.ALWAYS);
+        VBox sidebar = new VBox(10, heading("Kütüphane"), links, new Separator(), account, logout);
+        sidebar.getStyleClass().add("sidebar");
+        sidebar.setPrefWidth(212);
+        sidebar.setMinHeight(0);
+        layout.setLeft(sidebar);
+        layout.setMinSize(0, 0);
         home.fire();
         show(layout);
+    }
+
+    private static ScrollPane scroll(Region content, boolean fitHeight) {
+        ScrollPane scroll = new ScrollPane(content);
+        scroll.getStyleClass().add("transparent-scroll");
+        scroll.setFitToWidth(true);
+        scroll.setFitToHeight(fitHeight);
+        scroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
+        scroll.setMinSize(0, 0);
+        return scroll;
+    }
+
+    private VBox summary() {
+        int available = 0;
+        int borrowed = 0;
+        var records = books.findAll();
+        for (int index = 0; index < records.size(); index++) {
+            var book = records.get(index);
+            available += book.availableStock();
+            borrowed += book.totalStock() - book.availableStock();
+        }
+        return new VBox(8, section("KATALOG ÖZETİ"), new HBox(8,
+                stat("Kitap kaydı", records.size()), stat("Raftaki kopya", available),
+                stat("Ödünçteki kopya", borrowed)));
+    }
+
+    private static VBox stat(String title, int count) {
+        Label name = section(title);
+        name.setWrapText(true);
+        VBox card = new VBox(4, name, new Label(Integer.toString(count)));
+        card.getStyleClass().add("account-card");
+        card.setMaxWidth(Double.MAX_VALUE);
+        HBox.setHgrow(card, Priority.ALWAYS);
+        return card;
+    }
+
+    private static Label section(String text) {
+        Label label = new Label(text);
+        label.getStyleClass().add("section-label");
+        return label;
     }
 
     private void grantStaff() {
@@ -195,7 +257,7 @@ public final class FxLibrary extends Application {
     private void transition(String asset, Runnable after) {
         ImageView frames = backdrop("welcome-book.jpg");
         Button skip = new Button("Geç");
-        StackPane layer = new StackPane(frames, skip);
+        StackPane layer = new StackPane(imageLayer(frames), skip);
         StackPane.setAlignment(skip, Pos.BOTTOM_RIGHT);
         StackPane.setMargin(skip, new javafx.geometry.Insets(20));
         FxFilm player = new FxFilm(frames);
@@ -220,16 +282,23 @@ public final class FxLibrary extends Application {
     private ImageView backdrop(String asset) {
         ImageView image = new ImageView(new Image(getClass().getResource(asset).toExternalForm(), true));
         image.setPreserveRatio(true);
-        image.parentProperty().addListener((property, oldParent, parent) -> {
-            image.fitWidthProperty().unbind();
-            image.fitHeightProperty().unbind();
-            if (parent instanceof Region region) {
-                image.fitWidthProperty().bind(region.widthProperty());
-                image.fitHeightProperty().bind(region.heightProperty());
-            }
-        });
         image.setSmooth(true);
         return image;
+    }
+
+    private static StackPane imageLayer(ImageView image) {
+        StackPane layer = new StackPane(image);
+        layer.setMinSize(0, 0);
+        image.setManaged(false);
+        image.fitWidthProperty().bind(layer.widthProperty());
+        image.fitHeightProperty().bind(layer.heightProperty());
+        image.layoutXProperty().bind(javafx.beans.binding.Bindings.createDoubleBinding(
+                () -> (layer.getWidth() - image.getLayoutBounds().getWidth()) / 2,
+                layer.widthProperty(), image.layoutBoundsProperty()));
+        image.layoutYProperty().bind(javafx.beans.binding.Bindings.createDoubleBinding(
+                () -> (layer.getHeight() - image.getLayoutBounds().getHeight()) / 2,
+                layer.heightProperty(), image.layoutBoundsProperty()));
+        return layer;
     }
 
     private static ToggleButton link(VBox box, ToggleGroup group, String title, Runnable open) {

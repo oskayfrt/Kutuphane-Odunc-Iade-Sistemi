@@ -16,7 +16,8 @@
     -fx-padding: 24px;
 }
 .login { -fx-background-radius: 10; -fx-border-radius: 10; }
-.hero { -fx-max-width: 420px; -fx-max-height: 210px; }
+.home-banner { -fx-background-color: #211610; -fx-border-color: #77583b; }
+.hero .heading { -fx-wrap-text: true; }
 .sidebar { -fx-padding: 19px 14px; -fx-background-color: #2b1e17; -fx-border-color: transparent #62462f transparent transparent; }
 .sidebar .heading { -fx-font-size: 27px; }
 .workspace { -fx-padding: 20px; -fx-background-color: rgba(26, 18, 14, 0.48); }
@@ -52,3 +53,6 @@
 .table-row-cell { -fx-cell-size: 40px; }
 .table-cell { -fx-text-fill: #f5e7d4; }
 .context-menu { -fx-background-color: #3c2a20; }
+.transparent-scroll, .transparent-scroll > .viewport { -fx-background-color: transparent; }
+.section-label { -fx-text-fill: #d6ae79; -fx-font-weight: bold; -fx-font-size: 12px; }
+.account-card { -fx-background-color: #36271e; -fx-border-color: #6e5139; -fx-padding: 9px; }
