@@ -6,11 +6,16 @@ import tr.edu.kutuphane.model.Loan;
 
 import java.lang.reflect.Method;
 import java.time.LocalDate;
+import java.util.Locale;
 import java.util.Objects;
 
-/** 3. kişi: Kitap ve üye servislerinin aynı örneklerini kullanır. */
+/**
+ * 3. kişi: Kitap ödünç alma, iade, gecikme takibi ve işlem geçmişi servisi.
+ * Kitap ve üye servislerinin paylaşılan örneklerini kullanır.
+ */
 public class LoanService {
     public static final int DEFAULT_LOAN_DAYS = 14;
+    public static final double DEFAULT_DAILY_OVERDUE_FEE = 2.5;
 
     private final BookService bookService;
     private final MemberService memberService;
@@ -22,8 +27,51 @@ public class LoanService {
         this.memberService = Objects.requireNonNull(memberService, "MemberService gerekli.");
     }
 
+    /**
+     * Toplam ödünç/iade kayıt sayısını döndürür. Zaman karmaşıklığı: O(1).
+     */
     public int count() {
         return loans.size();
+    }
+
+    /**
+     * Henüz iade edilmemiş aktif ödünç kayıtlarının sayısını ek liste oluşturmadan hesaplar.
+     * Zaman karmaşıklığı: O(n), Ek alan: O(1).
+     */
+    public int activeLoanCount() {
+        return loans.count(l -> !l.isReturned());
+    }
+
+    /**
+     * İade edilmiş kayıtların sayısını ek liste oluşturmadan hesaplar.
+     * Zaman karmaşıklığı: O(n), Ek alan: O(1).
+     */
+    public int returnedLoanCount() {
+        return loans.count(Loan::isReturned);
+    }
+
+    /**
+     * Bugünün tarihine göre geciken aktif ödünç sayısını döndürür.
+     */
+    public int overdueLoanCount() {
+        return overdueLoanCount(LocalDate.now());
+    }
+
+    /**
+     * Verilen referans tarihe göre geciken aktif ödünç sayısını hesaplar.
+     * Zaman karmaşıklığı: O(n), Ek alan: O(1).
+     */
+    public int overdueLoanCount(LocalDate referenceDate) {
+        Objects.requireNonNull(referenceDate, "Kontrol tarihi gerekli.");
+        return loans.count(l -> !l.isReturned() && l.isOverdue(referenceDate));
+    }
+
+    /**
+     * Belirli bir üyenin üzerinde bulunan aktif ödünç sayısını döndürür.
+     */
+    public int activeLoanCountForMember(String memberId) {
+        String cleanMemberId = requireText(memberId, "Üye kimliği gerekli.");
+        return loans.count(l -> !l.isReturned() && l.memberId().equals(cleanMemberId));
     }
 
     public BookService getBookService() {
@@ -89,11 +137,7 @@ public class LoanService {
         }
 
         // 3. Aynı üyenin aynı kitabı henüz iade etmeden tekrar almasını engelle
-        Loan existingActive = loans.find(l ->
-                !l.isReturned()
-                        && l.bookId().equals(book.id())
-                        && l.memberId().equals(cleanMemberId));
-        if (existingActive != null) {
+        if (hasActiveLoan(book.id(), cleanMemberId)) {
             throw new IllegalArgumentException("Bu üye aynı kitabı zaten ödünç almış ve henüz iade etmemiş.");
         }
 
@@ -104,6 +148,30 @@ public class LoanService {
         Loan newLoan = new Loan(cleanLoanId, book.id(), cleanMemberId, borrowedDate, dueDate, null);
         loans.addLast(newLoan);
         return newLoan;
+    }
+
+    /**
+     * Belirtilen üyenin ilgili kitap için iade edilmemiş aktif bir ödünç kaydı olup olmadığını kontrol eder.
+     */
+    public boolean hasActiveLoan(String bookId, String memberId) {
+        String cleanBookId = requireText(bookId, "Kitap kimliği gerekli.");
+        String cleanMemberId = requireText(memberId, "Üye kimliği gerekli.");
+        return loans.anyMatch(l ->
+                !l.isReturned()
+                        && l.bookId().equals(cleanBookId)
+                        && l.memberId().equals(cleanMemberId));
+    }
+
+    /**
+     * Belirli bir üyenin verilen referans tarihte gecikmiş aktif kitabı olup olmadığını kontrol eder.
+     */
+    public boolean hasOverdueLoansForMember(String memberId, LocalDate referenceDate) {
+        String cleanMemberId = requireText(memberId, "Üye kimliği gerekli.");
+        Objects.requireNonNull(referenceDate, "Kontrol tarihi gerekli.");
+        return loans.anyMatch(l ->
+                !l.isReturned()
+                        && l.memberId().equals(cleanMemberId)
+                        && l.isOverdue(referenceDate));
     }
 
     /**
@@ -162,7 +230,9 @@ public class LoanService {
      * İşlem kimliğine (ID) göre ödünç kaydını bulur, yoksa null döner.
      */
     public Loan findById(String loanId) {
-        if (loanId == null) return null;
+        if (loanId == null) {
+            return null;
+        }
         String clean = loanId.strip();
         return loans.find(l -> l.id().equals(clean));
     }
@@ -172,6 +242,16 @@ public class LoanService {
      */
     public LinkedListCustom<Loan> findAll() {
         return loans.filter(l -> true);
+    }
+
+    /**
+     * Tüm ödünç ve iade geçmişini en yeniden eskiye sıralı yeni bir bağlı liste olarak döndürür.
+     * Ana liste sırasını bozmaz; kopya üzerinde yerinde ters çevirme (reverse) uygular.
+     */
+    public LinkedListCustom<Loan> findRecentLoansFirst() {
+        LinkedListCustom<Loan> copy = findAll();
+        copy.reverse();
+        return copy;
     }
 
     /**
@@ -212,11 +292,61 @@ public class LoanService {
     }
 
     /**
+     * Belirli bir üyenin henüz iade etmediği aktif ödünç kayıtlarını döndürür.
+     */
+    public LinkedListCustom<Loan> findActiveLoansByMemberId(String memberId) {
+        String cleanMemberId = requireText(memberId, "Üye kimliği gerekli.");
+        return loans.filter(l -> !l.isReturned() && l.memberId().equals(cleanMemberId));
+    }
+
+    /**
      * Belirli bir kitabın tüm ödünç/iade geçmişini döndürür.
      */
     public LinkedListCustom<Loan> findByBookId(String bookId) {
         String cleanBookId = requireText(bookId, "Kitap kimliği gerekli.");
         return loans.filter(l -> l.bookId().equals(cleanBookId));
+    }
+
+    /**
+     * İşlem ID, kitap ID veya üye ID alanlarında büyük/küçük harf duyarsız arama yapar.
+     */
+    public LinkedListCustom<Loan> findByKeyword(String keyword) {
+        if (keyword == null || keyword.strip().isEmpty()) {
+            return findAll();
+        }
+        String query = keyword.strip().toLowerCase(Locale.ROOT);
+        return loans.filter(l ->
+                l.id().toLowerCase(Locale.ROOT).contains(query)
+                        || l.bookId().toLowerCase(Locale.ROOT).contains(query)
+                        || l.memberId().toLowerCase(Locale.ROOT).contains(query));
+    }
+
+    /**
+     * Varsayılan günlük ücret üzerinden aktif bir ödünç kaydının gecikme ücretini hesaplar.
+     */
+    public double calculateOverdueFee(String loanId, LocalDate referenceDate) {
+        return calculateOverdueFee(loanId, referenceDate, DEFAULT_DAILY_OVERDUE_FEE);
+    }
+
+    /**
+     * Aktif (iade edilmemiş) bir ödünç kaydının verilen referans tarihteki gecikme ücretini hesaplar.
+     * Kayıt iade edilmişse veya henüz gecikmemişse 0.0 döndürür.
+     */
+    public double calculateOverdueFee(String loanId, LocalDate referenceDate, double dailyFee) {
+        String cleanLoanId = requireText(loanId, "Ödünç işlem kimliği gerekli.");
+        Objects.requireNonNull(referenceDate, "Kontrol tarihi gerekli.");
+        if (dailyFee < 0) {
+            throw new IllegalArgumentException("Günlük gecikme ücreti negatif olamaz.");
+        }
+
+        Loan loan = findById(cleanLoanId);
+        if (loan == null) {
+            throw new IllegalArgumentException("Ödünç kaydı bulunamadı: " + cleanLoanId);
+        }
+        if (loan.isReturned() || !loan.isOverdue(referenceDate)) {
+            return 0.0;
+        }
+        return loan.overdueDays(referenceDate) * dailyFee;
     }
 
     private String generateLoanId() {
