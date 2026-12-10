@@ -16,8 +16,10 @@ import tr.edu.kutuphane.model.Book;
 import tr.edu.kutuphane.model.Loan;
 import tr.edu.kutuphane.service.LoanService;
 
-/** Enes Kurt: Ödünç alma, iade, gecikme takibi ve bağlı liste işlem geçmişi ekranı. */
+/** Enes Kurt: Ödünç alma, iade, gecikme takibi, gecikme ücreti ve bağlı liste işlem geçmişi ekranı. */
 public class LoanPanel extends JPanel {
+    private static final Locale TR_LOCALE = Locale.forLanguageTag("tr");
+
     private final LoanService service;
 
     private final JTextField loanIdField = new JTextField();
@@ -30,6 +32,7 @@ public class LoanPanel extends JPanel {
     private final JComboBox<String> filterBox = new JComboBox<>(new String[]{
             "Tüm geçmiş", "Aktif ödünçler", "Geciken kitaplar", "İade edilenler"
     });
+    private final JCheckBox recentFirstCheckBox = new JCheckBox("En yeni üstte", false);
     private final JTextField query = new JTextField(16);
 
     private final LoanTableModel tableModel = new LoanTableModel();
@@ -66,10 +69,12 @@ public class LoanPanel extends JPanel {
         JPanel search = new JPanel(new FlowLayout(FlowLayout.LEFT));
         search.add(new JLabel("Görünüm:"));
         search.add(filterBox);
+        search.add(recentFirstCheckBox);
         search.add(new JLabel("Ara (İşlem / Kitap / Üye):"));
         search.add(query);
         addButton(search, "Tümünü göster", () -> {
             filterBox.setSelectedIndex(0);
+            recentFirstCheckBox.setSelected(false);
             query.setText("");
             refresh();
         });
@@ -79,7 +84,9 @@ public class LoanPanel extends JPanel {
         table.setFillsViewportHeight(true);
         table.getTableHeader().setReorderingAllowed(false);
         table.getSelectionModel().addListSelectionListener(event -> {
-            if (!event.getValueIsAdjusting()) loadSelection();
+            if (!event.getValueIsAdjusting()) {
+                loadSelection();
+            }
         });
         list.add(new JScrollPane(table), BorderLayout.CENTER);
         add(list, BorderLayout.CENTER);
@@ -97,6 +104,7 @@ public class LoanPanel extends JPanel {
         query.getDocument().addDocumentListener(refreshListener);
         referenceDateField.getDocument().addDocumentListener(refreshListener);
         filterBox.addActionListener(event -> refresh());
+        recentFirstCheckBox.addActionListener(event -> refresh());
 
         // Kitap veya üye modülünden dönüldüğünde güncel verileri yeniden oku.
         addComponentListener(new java.awt.event.ComponentAdapter() {
@@ -179,7 +187,9 @@ public class LoanPanel extends JPanel {
 
     private void loadSelection() {
         int row = table.getSelectedRow();
-        if (row < 0) return;
+        if (row < 0) {
+            return;
+        }
         Loan loan = tableModel.rows.get(row);
         loanIdField.setText(loan.id());
         loanIdField.setEditable(false);
@@ -218,9 +228,13 @@ public class LoanPanel extends JPanel {
             default -> service.findAll();
         };
 
-        String term = query.getText() == null ? "" : query.getText().strip().toLowerCase(Locale.forLanguageTag("tr"));
+        String term = query.getText() == null ? "" : query.getText().strip().toLowerCase(TR_LOCALE);
         if (!term.isEmpty()) {
             baseList = baseList.filter(loan -> matchesSearch(loan, term));
+        }
+
+        if (recentFirstCheckBox.isSelected()) {
+            baseList.reverse();
         }
 
         tableModel.referenceDate = refDate;
@@ -228,22 +242,36 @@ public class LoanPanel extends JPanel {
         tableModel.fireTableDataChanged();
 
         int total = service.count();
-        int active = service.findActiveLoans().size();
-        int returned = service.findReturnedLoans().size();
-        int overdue = service.findOverdueLoans(refDate).size();
+        int active = service.activeLoanCount();
+        int returned = service.returnedLoanCount();
+        int overdue = service.overdueLoanCount(refDate);
+        double totalOverdueFee = calculateTotalOverdueFee(refDate);
 
         status.setText("Toplam işlem: " + total
                 + " | Gösterilen: " + tableModel.rows.size()
                 + " | Aktif ödünç: " + active
                 + " | İade edilen: " + returned
-                + " | Geciken: " + overdue);
+                + " | Geciken: " + overdue
+                + " | Toplam gecikme ücreti: " + formatFee(totalOverdueFee));
+    }
+
+    private double calculateTotalOverdueFee(LocalDate refDate) {
+        double totalFee = 0.0;
+        for (Loan overdueLoan : service.findOverdueLoans(refDate)) {
+            totalFee += service.calculateOverdueFee(overdueLoan.id(), refDate);
+        }
+        return totalFee;
+    }
+
+    private String formatFee(double fee) {
+        return fee > 0.0 ? String.format(TR_LOCALE, "%.2f TL", fee) : "0,00 TL";
     }
 
     private boolean matchesSearch(Loan loan, String term) {
-        String bookTitle = resolveBookTitle(loan.bookId()).toLowerCase(Locale.forLanguageTag("tr"));
-        return loan.id().toLowerCase(Locale.forLanguageTag("tr")).contains(term)
-                || loan.bookId().toLowerCase(Locale.forLanguageTag("tr")).contains(term)
-                || loan.memberId().toLowerCase(Locale.forLanguageTag("tr")).contains(term)
+        String bookTitle = resolveBookTitle(loan.bookId()).toLowerCase(TR_LOCALE);
+        return loan.id().toLowerCase(TR_LOCALE).contains(term)
+                || loan.bookId().toLowerCase(TR_LOCALE).contains(term)
+                || loan.memberId().toLowerCase(TR_LOCALE).contains(term)
                 || bookTitle.contains(term);
     }
 
@@ -255,7 +283,7 @@ public class LoanPanel extends JPanel {
     private final class LoanTableModel extends AbstractTableModel {
         private final String[] columns = {
                 "İşlem No", "Kitap Kimliği", "Kitap Adı", "Üye Kimliği",
-                "Ödünç Tarihi", "Son Teslim", "İade Tarihi", "Durum"
+                "Ödünç Tarihi", "Son Teslim", "İade Tarihi", "Durum", "Gecikme Ücreti"
         };
         private LinkedListCustom<Loan> rows = new LinkedListCustom<>();
         private LocalDate referenceDate = LocalDate.now();
@@ -292,6 +320,10 @@ public class LoanPanel extends JPanel {
                 case 5 -> loan.dueDate().toString();
                 case 6 -> loan.returnedDate() != null ? loan.returnedDate().toString() : "-";
                 case 7 -> formatStatus(loan, referenceDate);
+                case 8 -> {
+                    double fee = service.calculateOverdueFee(loan.id(), referenceDate);
+                    yield fee > 0.0 ? String.format(TR_LOCALE, "%.2f TL", fee) : "-";
+                }
                 default -> throw new IndexOutOfBoundsException("Sütun: " + column);
             };
         }
