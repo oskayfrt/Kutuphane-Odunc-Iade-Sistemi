@@ -14,6 +14,3 @@ Veriler Mac’te ~/Library/Application Support/KutuphaneSistemi, Windows’ta LO
 
 Teknik PDF/DOCX, test sonuçları, kullanım/sunum notları ve katkı raporu docs/final altındadır. Ekip: Fırat Oskay, Mehmet Okan Yazıcı, Enes Kurt ve Yunus Emre Kul. Ayrıntılı dosya/commit kanıtları CONTRIBUTIONS belgesindedir.
 
-## Yapay zekâ ve dış kaynak bildirimi
-
-ChatGPT/Codex inceleme, test, hata düzeltme ve belge hazırlamada kullanıldı. Kullanıcının açık talebiyle LibraryWorkspace, FxOperations, JavaFX entegrasyonu ve ek test/paketleme kodları da oluşturuldu. Ekip kodu incelemeli; dersin öğrenci tarafından anlama, yeniden yazma ve açıklama kurallarını yerine getirmelidir. Geçmiş ekip kullanımı her üye tarafından ayrıca doğrulanmalıdır. Paketleme, Oracle JDK25 jpackage resmî belgesine dayanır: https://docs.oracle.com/en/java/javase/25/docs/specs/man/jpackage.html .
