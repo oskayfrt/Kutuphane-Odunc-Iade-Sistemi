@@ -1,0 +1,100 @@
+diff --git a/src/main/java/tr/edu/kutuphane/service/LoanService.java b/src/main/java/tr/edu/kutuphane/service/LoanService.java
+index d19269c..050152d 100644
+--- a/src/main/java/tr/edu/kutuphane/service/LoanService.java
++++ b/src/main/java/tr/edu/kutuphane/service/LoanService.java
+@@ -4,7 +4,6 @@ import tr.edu.kutuphane.datastructures.LinkedListCustom;
+ import tr.edu.kutuphane.model.Book;
+ import tr.edu.kutuphane.model.Loan;
+ 
+-import java.lang.reflect.Method;
+ import java.time.LocalDate;
+ import java.util.Locale;
+ import java.util.Objects;
+@@ -127,7 +126,7 @@ public class LoanService {
+             throw new IllegalArgumentException("Bu ödünç işlem kimliği zaten kayıtlı: " + cleanLoanId);
+         }
+ 
+-        // 1. Üye varlığını kontrol et (MemberService tamamlandığında otomatik denetler)
++        // 1. Üye deposu boş olsa da kayıtlı üye varlığını doğrula.
+         validateMemberExists(cleanMemberId);
+ 
+         // 2. Kitap varlığını kontrol et
+@@ -364,25 +363,10 @@ public class LoanService {
+         return value.strip();
+     }
+ 
+-    /**
+-     * 2. kişi MemberService içerisine findById metodunu eklediğinde ve üye kaydı bulunduğunda
+-     * üyenin sistemde kayıtlı olup olmadığını denetler.
+-     */
++    /** Üye bulunmadan stok veya ödünç kaydı değiştirilmesine izin vermez. */
+     private void validateMemberExists(String memberId) {
+-        if (memberService.count() <= 0) {
+-            return;
+-        }
+-        try {
+-            Method findById = memberService.getClass().getMethod("findById", String.class);
+-            Object member = findById.invoke(memberService, memberId);
+-            if (member == null) {
+-                throw new IllegalArgumentException("Üye bulunamadı: " + memberId);
+-            }
+-        } catch (NoSuchMethodException ignored) {
+-            // MemberService.findById henüz 2. kişi tarafından eklenmemişse engelleme yapma
+-        } catch (IllegalArgumentException e) {
+-            throw e;
+-        } catch (Exception ignored) {
++        if (memberService.findById(memberId) == null) {
++            throw new IllegalArgumentException("Üye bulunamadı: " + memberId);
+         }
+     }
+-}
+\ No newline at end of file
++}
+diff --git a/src/test/java/tr/edu/kutuphane/service/LoanServiceTest.java b/src/test/java/tr/edu/kutuphane/service/LoanServiceTest.java
+index 2a4d7dd..b8c6680 100644
+--- a/src/test/java/tr/edu/kutuphane/service/LoanServiceTest.java
++++ b/src/test/java/tr/edu/kutuphane/service/LoanServiceTest.java
+@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Test;
+ import tr.edu.kutuphane.datastructures.LinkedListCustom;
+ import tr.edu.kutuphane.model.Book;
+ import tr.edu.kutuphane.model.Loan;
++import tr.edu.kutuphane.model.Member;
+ 
+ import java.time.LocalDate;
+ 
+@@ -24,6 +25,28 @@ class LoanServiceTest {
+ 
+         bookService.add(new Book("B1", "Veri Yapıları", "Yazar A", "9781234567890", 2, 2));
+         bookService.add(new Book("B2", "Algoritmalar", "Yazar B", "9780987654321", 1, 1));
++        memberService.add(new Member("M1", "Örnek Üye Bir", "m1@example.invalid"));
++        memberService.add(new Member("M2", "Örnek Üye İki", "m2@example.invalid"));
++    }
++
++    @Test
++    void borrowingWithEmptyMemberStoreMustNotChangeStockOrHistory() {
++        LoanService service = new LoanService(bookService, new MemberService());
++        assertThrows(IllegalArgumentException.class, () ->
++                service.borrowBook("B1", "MISSING"));
++        assertEquals(0, service.count());
++        assertEquals(2, bookService.findById("B1").availableStock());
++    }
++
++    @Test
++    void borrowingWithUnknownMemberMustNotChangeExistingLoansOrStock() {
++        loanService.borrowBook("B1", "M1");
++        assertThrows(IllegalArgumentException.class, () ->
++                loanService.borrowBook("B1", "MISSING"));
++        assertEquals(1, loanService.count());
++        assertEquals(1, bookService.findById("B1").availableStock());
++        assertEquals(1, loanService.findByMemberId("M1").size());
++        assertTrue(loanService.findByMemberId("MISSING").isEmpty());
+     }
+ 
+     @Test
+@@ -209,4 +232,4 @@ class LoanServiceTest {
+         loanService.returnBook("L1", LocalDate.of(2026, 10, 12));
+         assertEquals(0.0, loanService.calculateOverdueFee("L1", checkDate, 3.0), 0.001);
+     }
+-}
+\ No newline at end of file
++}
