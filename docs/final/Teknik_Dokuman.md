@@ -1,10 +1,8 @@
-# Kütüphane Sistemi Teknik Dokümanı
-
-Final öncesi inceleme sürümü.
+# Teknik Doküman - Sunum adayı
 
 ## 3. Proje özeti
 
-Dört kişilik ekip Java ile kitap, üye ve ödünç kayıtları üzerinde özel veri yapılarını uygulamayı amaçlar. Güncel öğrenci dosyalarından hazırlanan ayrı adayda 100 mevcut ve 2 ek regresyon testi geçti. JavaFX ana uygulamasında işlem bağlantıları eksik olduğundan v1.0.0 henüz final teslimine hazır değildir.
+Birleşmiş main 5dc90f1, gönderilen ececa21 ile aynı kaynak ağacına sahiptir. Bu main tabanında 102 test geçti. Kullanıcının açık talebiyle çalışma kopyasında eksik JavaFX işlevleri tamamlandı; sunum adayında 112 test geçti. Mac ARM64 uygulaması açılıp gerçek kullanıcı akışlarıyla kontrol edildi. DMG ve Windows EXE henüz üretilmedi.
 
 ## 4. Projenin amacı ve kapsamı
 
@@ -12,35 +10,35 @@ Kitap stoklarını, üye kimliklerini ve ödünç/iade geçmişini yönetmek; ku
 
 ## 5. Fonksiyonel gereksinimler
 
-Kitap ve üye CRUD, ödünç/iade, geçersiz işlem engelleme, bekleme kuyruğu, işlem geçmişi, arama/sıralama ve veri kalıcılığı hedeflenir. Hesap sistemi kaynakta mevcuttur. Servislerin varlığı, JavaFX ekranından bütün işlevlere erişilebildiği anlamına gelmez. Kritik açıklar SOURCE_ISSUES belgesindedir.
+Kitap ekleme/güncelleme/silme, üye ekleme/güncelleme/silme, ödünç/iade, stok denetimi, FIFO bekleme talepleri, LIFO işlem geçmişi, ortak arama/sıralama algoritmaları ve otomatik kayıt/yükleme JavaFX akışına bağlandı. Geçmişe bağlı kitap/üye silinemez; böylece yeniden yüklemede işlem kayıtlarının kaybolması önlenir. Yönetici/personel yönetim işlemlerine, öğrenci/ziyaretçi kataloğa erişir.
 
 ## 6. Fonksiyonel olmayan gereksinimler
 
-Türkçe karakter, anlaşılır hata davranışı, bireysel katkının izlenebilirliği, Mac ARM64 ve Windows x64 çalışma, yazılabilir veri yolu ve IDE/harici Java gerektirmeyen kurulum hedeflenir. Platform kurulumları ve performans hedefleri bu oturumda doğrulanmadı; ölçülmemiş süre/kapasite iddiası yoktur.
+Kullanıcıya yazılabilir veri dizini, UTF-8, görünür kayıt hataları, aynı veri dizinini iki uygulamanın eşzamanlı kullanmasını önleyen dosya kilidi ve harici Java gerektirmeyen paket hedeflenir. Mac native uygulama doğrulandı. Windows kurulumu ve DMG kurulum testi bekliyor. Ölçülmemiş performans iddiası yoktur.
 
 ## 7. Kullanılan teknolojiler
 
-POM: Java 17 derleme hedefi, JavaFX 17.0.12, JUnit Jupiter 5.11.4; Maven compiler 3.13.0, surefire 3.5.4, jar 3.4.2, javafx plugin 0.0.8. Test hostu OpenJDK 25.0.2 ve Maven 3.9.11’dir. Swing modülleri JavaFX ekranlarının yanında kalmıştır.
+Kaynaklar Java 17 hedefiyle derlenir. Maven 3.9.11, JavaFX 17.0.12 ve JUnit 5.11.4 kullanılır. Bu sunum paketinin çalışma ortamı JDK 25.0.2 ARM64’tür; runtime uygulamaya dahildir. Windows iş akışı JDK 25 x64 kullanacak şekilde hazırlandı. JavaFX native jar’ları platforma özel seçilir.
 
 ## 8. Yazılım mimarisi
 
-Model katmanı değişmez Book, Member, Loan record’larını içerir. Servisler iş kurallarını ve özel yapıları tutar. Arayüz kullanıcı olaylarını servislere yönlendirmeyi amaçlar. LoanService aynı BookService ve MemberService örneklerini alır. FileStorage servislerin public API’sini kullanır; uygulama yaşam döngüsü henüz onu çağırmaz.
+FxLibrary tek LibraryWorkspace oluşturur. Bu sınıf ortak BookService, MemberService ve LoanService örneklerini, QueueCustom bekleme taleplerini, StackCustom geçmişi ve FileStorage yaşam döngüsünü birleştirir. FxCatalog kitapları, FxOperations diğer işlemleri gösterir. Öğrencilerin temel servis ve veri yapıları korunmuştur. Swing ekranları önceki sürüm olarak kaynakta bulunur; standart başlatıcı JavaFX’tir.
 
 ## 9. Paket yapısı
 
-Kök tr.edu.kutuphane; model, datastructures, service, algorithms, storage ve ui paketleri bulunur. Main, JavaFX Application.launch ile FxLibrary’yi açar. Swing MainFrame ayrı bir pencere sınıfıdır, standart başlangıç noktası değildir. Maven resources içinde CSS ve görsel/animasyon dosyaları vardır.
+Kök tr.edu.kutuphane; model, datastructures, service, algorithms, storage ve ui paketleri. Eklenen service/LibraryWorkspace.java uygulama entegrasyonunu, ui/FxOperations.java gerçek işlem ekranlarını içerir. packaging/build_native.py ve .github/workflows/native-packages.yml yalnız derleme/paketleme içindir.
 
 ## 10. UML sınıf diyagramı
 
-Şekil 1, incelenen öğrenci kaynaklarındaki temel bağımlılıkları gösterir. FileStorage okları public servis API’si kullanımını gösterir; GUI’nin FileStorage çağırdığını iddia etmez. Her servisin veri yapısı kutuda belirtilmiştir.
+Temel öğrenci servislerinin ilişkileri aşağıdaki şekildedir. Sunum sürümünde FxLibrary bu servisleri LibraryWorkspace üzerinden paylaşır. LibraryWorkspace ayrıca QueueCustom, StackCustom ve FileStorage sahibidir. FileStorage saveAll/restoreAll ile servisleri kullanır; GUI kayıt/depolama ayrıntılarını yönetmez.
 
 ## 11. Kullanım senaryosu diyagramı
 
-Şekil 2 kaynakta görülen rol ayrımını ve hedef işlemleri ayırır. Öğrenci/ziyaretçi katalog, personel kitap işlemleri, yönetici yetkilendirme akışına sahiptir. Üye/ödünç/kuyruk/kayıt işlemlerinin JavaFX bağlantıları tamamlanmamıştır. Rol erişimi gerçek masaüstünde test edilmemiştir.
+Yönetici ve personel kitap, üye, ödünç, kuyruk, geçmiş ve kayıt ekranlarını kullanır. Yönetici ayrıca personel yetkisi verebilir. Öğrenci ve ziyaretçi yalnız katalog görür. Şekildeki hedef işlemler sunum adayında JavaFX’e bağlanmıştır. Bu oturumda yönetici akışı denendi; öğrenci/personel rol matrisi ayrıca tam GUI testi görmedi.
 
 ## 12. Ödünç ve iade işlem akışları
 
-Şekil 3 servis düzeyini gösterir. borrowBook kimlik/tarihleri, mükerrer aktif ödüncü ve stoku denetler; stoğu düşürüp listeye Loan ekler. Eski sürümde boş üye tablosunda atlanan varlık denetimi çalışma kopyasında doğrudan findById ile düzeltildi; üye yoksa işlem reddedilir. returnBook kaydı/tarihi denetler, yeni returnedDate kaydıyla listeyi günceller, stoğu artırır. Kalıcılık bu servis çağrılarının kendiliğinden sonucu değildir.
+Ödünçte kayıtlı üye, kitap, tarih, mükerrer aktif ödünç ve stok denetlenir. Kitabın bekleme talebi varsa sıranın başındaki üye önceliklidir. İade Loan kaydını ve stoğu günceller. Kuyruk ekranındaki ilk talep, operatör tarafından seçilerek yeni ödünce dönüştürülür; otomatik teslim yapıldığı iddia edilmez. Her başarılı değişiklik geçmişe eklenip kaydedilir.
 
 ## 13. DynamicArray
 
@@ -56,113 +54,64 @@ Object[] bucket ve Entry zincirleri kullanır. Anahtar hash’i floorMod ile ind
 
 ## 16. QueueCustom
 
-Dairesel Object[] dizisinde front ve size bulunur. enqueue arka indeksi mod hesabıyla bulur; dequeue front’u ilerletir ve boşalan referansı temizler. Dolulukta mantıksal FIFO sırası korunarak yeni diziye kopyalanır. Mevcut üretim akışında çağrılmadığından bekleme kuyruğu tamamlandı denemez.
+QueueCustom dairesel dizi tabanlı FIFO yapısıdır. LibraryWorkspace gerçek bekleme taleplerini burada tutar. Aynı talep tekrarlanamaz; stokta kitap için bekleme talebi oluşturulmaz. Her kitapta ilk bekleyen önceliklidir. Talepler sırayı koruyarak görüntülenir, iptal edilebilir ve iade sonrası ödünce dönüştürülür. waiting.txt içinde kimlikler UTF-8/Base64 alanlarla saklanır.
 
 ## 17. StackCustom
 
-Object[] ve size ile dizi tabanlı LIFO uygulanır. push son boş yuvaya yazar; pop size azaltıp tepeden alır ve referansı null yapar. Büyüme diziyi kopyalar. Mevcut uygulamada çağrılmadığı için işlem geçmişi ekranı tamamlanmış değildir.
+StackCustom dizi tabanlı LIFO yapısıdır. Başarılı işlemler zaman bilgisiyle push edilir. history() yığını geçici bir StackCustom ile dolaşıp eski durumunu korur; son işlem üstte görünür. history.txt dosyasından yeniden yükleme LIFO sırasını korur. Geçmiş göstermek geri alma/undo değildir.
 
 ## 18. Arama algoritmaları
 
-Doğrusal int araması, artan int dizisinde iteratif ikili arama, normalize ISBN ile doğrusal/ikili arama ve başlıkta kısmi büyük-küçük harf duyarsız arama mevcuttur. NOT_FOUND -1’dir; null argüman IllegalArgumentException üretir. Başlık araması karakter döngüleri kullanır; Türkçe yerel sıralama garantisi değildir. Üretim ekranları bu ortak sınıfı henüz çağırmıyor.
+Katalogda genel servis aramasının yanında SearchAlgorithms.linearSearchByTitle ve binarySearchByIsbn seçenekleri vardır. İkili aramadan önce kitap kopyası aynı ISBN karşılaştırma sırasıyla sıralanır. Böylece sıralı girdi önkoşulu sağlanır. Boş sorgu tüm kayıtları gösterir. ISBN tam, başlık kısmi eşleşir.
 
 ## 19. Sıralama algoritmaları
 
-Bubble sort takas yapılmayan turda erken biter. Insertion sort elemanı sol sıralı aralıkta kaydırır. Merge sort özyinelemeli bölme ve tamponla birleştirme yapar. int[] ve DynamicArray<Book> sürümleri vardır. BY_ISBN, BY_TITLE, BY_AUTHOR karşılaştırıcıları bulunur. Eşitlikte sıralamayı koruyan karşılaştırmalar kullanılır. Son çağrının comparisonCount sayacı ölçüm içindir, eşzamanlı kullanım garantisi verilmez.
+Katalog seçenekleri: başlık için merge sort, yazar için insertion sort ve ISBN için bubble sort. İşlemler servisin iç yapısını açmayan DynamicArray kopyasında yürütülür. ISBN ikili araması merge sort ile ön sıralama yapar. Mevcut algoritma testleri korunmuştur.
 
 ## 20. Big-O zaman ve alan karmaşıklıkları
-
-| Yapı veya algoritma | Zaman | Ek alan ve koşul |
-|---|---|---|
-| DynamicArray get/set | O(1) | O(1) işlem alanı |
-| DynamicArray add | Amortize O(1), büyümede O(n) | Toplam kapasite O(n) |
-| DynamicArray remove | O(n) | Kaydırma; O(1) işlem alanı |
-| LinkedList addFirst/addLast | O(1) | Düğüm başına O(1), toplam O(n) |
-| LinkedList get/find/removeLast/reverse | O(n) | reverse yerinde O(1); filter kopyası O(n) |
-| HashTable get/put/remove | Beklenen O(1), kötü O(n) | Çakışma zincirleri ve yeniden boyutlandırma; toplam O(n) |
-| Queue enqueue | Amortize O(1), büyümede O(n) | Dairesel dizi; toplam O(n) |
-| Queue dequeue/peek | O(1) | O(1) işlem alanı |
-| Stack push | Amortize O(1), büyümede O(n) | Toplam O(n) |
-| Stack pop/peek | O(1) | O(1) işlem alanı |
-| Doğrusal int/ISBN arama | O(n), ISBN karşılaştırma uzunluğu ayrıca etkiler | O(1) |
-| Başlıkta kısmi arama | O(n × L × K) üst sınır | Sonuç için O(n); L başlık, K anahtar uzunluğu |
-| İkili arama | O(log n) karşılaştırma | O(1); dizi artan sıralı olmalı |
-| Bubble / insertion | İyi O(n), ortalama/kötü O(n²) | O(1); uygulamadaki karşılaştırma ile kararlı |
-| Merge sort | O(n log n) | O(n) tampon, O(log n) çağrı yığını |
-| Dosya oku/yaz/güncelle/sil | Toplam metin boyuna göre O(S) | Satırlar bellekte tutulduğu için O(S) |
-| restoreAll | Okuma O(S), servisler nedeniyle kitap/ödünç sayısında karesel maliyet oluşabilir | O(S+n); üç dosyalı atomik işlem değildir |
 
 n eleman sayısı, S toplam metin boyudur. Metin karşılaştırmaları sabit uzunluk varsayılmadığında ayrıca maliyet taşır. Ölçüm yapılmadan bu tabloların gerçek süre olduğu söylenmez.
 
 ## 21. Dosya işlemleri ve veri kalıcılığı
 
-FileStorage kitapları 6, üyeleri 3, ödünçleri 6 alanla UTF-8 TXT olarak saklar. Ayraç |; ters bölü, ayraç ve satır sonları kaçışlanır. Tarihler ISO-8601’dir. Eksik dosya oluşturulur; bozuk satırlar uyarıya alınır, I/O hataları çağırana iletilir. Önce geçici dosyaya yazıp replace ile taşır; ATOMIC_MOVE veya üç dosyada ortak transaction garantisi yoktur. restoreAll önce üyeler, tam stoklu kitaplar, sonra ödünçleri yeniden oynatır. GUI yaşam döngüsü bağlantısı eksiktir.
+FileStorage kitap/üye/ödünç için önceki UTF-8 TXT biçimini korur. LibraryWorkspace açılışta boş servislere restoreAll uygular; sonra bekleme ve geçmiş dosyalarını yükler. Her değişiklikten sonra save çağrılır. Ek dosyalar geçici dosya ve atomik taşıma (desteklenmiyorsa replace) kullanır. Beş dosya birlikte tek transaction değildir; elektrik kesintisine karşı tam crash recovery garantisi yoktur. Bozuk iş verisi sessizce üstüne yazılmaz; açılış açık hata verir. workspace.lock aynı dizinin iki süreç tarafından yazılmasını engeller.
 
 ## 22. Kullanıcı arayüzleri
 
-JavaFX FxLibrary ilk kurulum/giriş/kayıt, menü, FxCatalog ve animasyon geçişlerini içerir. Swing BookPanel, MemberPanel, LoanPanel ve MainFrame de depoda bulunur. JavaFX menüsündeki üye/ödünç seçenekleri modül sayacı gösterir; Swing panelleri otomatik olarak bu menülere bağlanmaz. Kuyruk ve kayıt menüleri geliştirme mesajıdır.
+JavaFX kitap yönetimi, gerçek üye formu/tablosu, ödünç ve iade seçimi, stokta olmayan kitap için bekleme talebi, FIFO karşılama, LIFO geçmişi ve kayıt yolu ekranı içerir. Katalog algoritma seçicileri eklenmiştir. İşlem hataları kullanıcıya gösterilir. Disk yazımı başarısızsa bellekteki değişikliğin kaydedilmemiş olabileceği belirtilir ve tekrar kayıt seçeneği sunulur.
 
 ## 23. Gerçek uygulama ekran görüntüleri
 
-Bu oturumda gerçek uygulama masaüstü görüntüsü alınamadı. Mac native JavaFX jar’ları eksiktir; headless test gerçek pencere değildir. Önceki bir oturumun doğrulanmamış görüntüleri veya yapay ekran görselleri eklenmedi. Final belgeye, ekran entegrasyonu sonrası M4 üzerinde doğrulanan gerçek ekranlar eklenmelidir.
+Gerçek Mac ARM64 .app üzerinde ilk kurulum, giriş, Türkçe kitap/üye ekleme, ödünç verme, bekleme talebi, kapatıp açma, iade, talebi ödünce dönüştürme ve geçmiş sırası gözlemlendi. Ekranlar canlı uygulamada incelendi; bu belgeye ayrıca ekran görüntüsü dosyaları eklenmedi. Önceki tasarım şekilleri kaynak ilişki çizimleridir, uygulama ekranı olarak gösterilmez.
 
 ## 24. Test senaryoları ve sonuçları
 
-| Test sınıfı | Test | Başarısız | Hata |
-|---|---:|---:|---:|
-| SearchAlgorithmsTest | 17 | 0 | 0 |
-| SortAlgorithmsTest | 18 | 0 | 0 |
-| DynamicArrayTest | 3 | 0 | 0 |
-| HashTableCustomTest | 5 | 0 | 0 |
-| LinkedListCustomTest | 9 | 0 | 0 |
-| QueueCustomTest | 2 | 0 | 0 |
-| StackCustomTest | 3 | 0 | 0 |
-| BookServiceTest | 8 | 0 | 0 |
-| LoanServiceTest | 11 | 0 | 0 |
-| MemberServiceTest | 7 | 0 | 0 |
-| FileStorageTest | 17 | 0 | 0 |
-| BookPanelTest | 2 | 0 | 0 |
-
-Toplam 102 test geçti. Komut Windows JavaFX API classifier ve java.awt.headless=true ile yerel macOS/JDK25 üzerinde yürütüldü. Normal Mac clean test/verify bağımlılık çözümlemesinde engellendi. Boş üye tablosunda olmayan üyeye ödünç verme hatası gözlendi ve yerel adayda düzeltildi. Yeni regresyon testinin eski sürümde başarısızlığı ayrıca doğrulandı. TEST_REPORT ortam ve kapsamı ayrıntılar.
+Toplam 112 test, 0 başarısızlık, 0 hata, 0 atlama. Bu kez gerçek mac-aarch64 JavaFX bağımlılıkları kullanıldı. Host macOS ARM64/JDK25; Swing testleri headless çalıştı. Ek 10 LibraryWorkspace testi yeniden açılış, stok/ödünç/kuyruk/geçmiş, FIFO önceliği, tekrar talep, iptal, yapıların tüketilmemesi, geçmiş bağlantılarının korunması, veri kilidi, bozuk dosya ve kayıt hatası davranışını kapsar. Ayrıca gerçek Mac UI akışı denendi. Windows masaüstü testi yapılmadı.
 
 ## 25. Bireysel görev dağılımı
 
-| Ekip üyesi | Kanıtlanan kapsam | GitHub kaydı |
-|---|---|---|
-| Fırat Oskay | Kitap servisi, DynamicArray, kitap ekranları ve sprint raporları | firat-oskay/feature-kitap; 90fd8b7209421a009950d3542b1ded1ffb758946, oskayfrt |
-| Mehmet Okan Yazıcı | Üye servisi, HashTableCustom, üye paneli, adla arama | Main’e birleşen PR #11; 41ca47c57dee2246020c27f69314fdc125991c70, okan4436-code |
-| Enes Kurt | LinkedListCustom, LoanService, LoanPanel, ödünç/iade ve gecikme | feature/odunc-iade; 3852857167131c24a53a2057c7ba9cbdd08fe148, Enes Kurt |
-| Yunus Emre Kul | QueueCustom, StackCustom, arama/sıralama, FileStorage ve ilgili testler | yunusemrekul/feature; bf115d78772ffe0fc7b4dceb2ea0f1267e746acb, EmreBEYS |
-
-Takip katılımı, resmî hesap eşleştirmesi ve geçmiş yapay zekâ kullanımı bu teknik incelemeden çıkarılamaz.
+Öğrenci modülleri ve commit geçmişleri korunur. Aşağıdaki tablo önceki katkı kanıtlarını gösterir. Kullanıcının bu oturumdaki açık talebi üzerine LibraryWorkspace, FxOperations ve JavaFX entegrasyonu ChatGPT/Codex desteğiyle eklendi; bu ek çalışma geriye dönük olarak diğer öğrencilere atfedilmez. Her üyenin kendi kodunu açıklaması ve kullanım bildirimini doğrulaması gerekir.
 
 ## 26. GitHub geliştirme süreci
 
-| Dal | Main’den ileride | Main’den geride |
-|---|---:|---:|
-| firat-oskay/feature-kitap | 17 | 4 |
-| feature/odunc-iade | 6 | 22 |
-| yunusemrekul/feature | 1 | 10 |
-| mehmet-okan-yazici/feature-uye-yonetimi | 0 | 1 |
-
-Main 41ca47c tabanlı release/v1.0.0 dalı ve #12, #13, #14 inceleme PR’ları oluşturuldu; birleşmedi. Git fetch DNS hatası verdi. Yerel aday, GitHub metin okumalarından elde edilen dosya bileşimidir; gerçek Git merge veya eksiksiz klon değildir. Otomatik merge onayı reddedildi. Kullanıcı tercihiyle sonraki connector yazma işlemleri durduruldu.
+GitHub main: 5dc90f14229ae49f74acf2646e41574b52dc3cef. Sunum geliştirmesi yerel presentation/v1.0.0 dalındadır; bu yeni değişiklikler henüz GitHub’a gönderilmedi. Kullanıcı tercihiyle connector üzerinden yazma yapılmadı. Yerel Git gönderim komutu hazırlanacaktır; normal push kullanılır, force push yapılmaz. Git geçmişi korunur. DMG/EXE doğrulanmadan final release yayımlanmaz.
 
 ## 27. macOS kurulum ve kullanım kılavuzu
 
-ARM64 DMG/.app üretilmedi; kurulum yapılmış gibi talimat verilmez. Hedef ad KutuphaneSistemi-1.0.0-arm64.dmg’dir. Engeller çözülünce native runner, Java runtime ve JavaFX ARM64 dahil paket üretimi, Applications’a taşıma, IDE/Java olmadan çevrimdışı açma ve yeniden açılış testi yapılmalıdır. İmza/noter işlemi yapılmadı; sistem güvenliği kapatılmadı.
+KutuphaneSistemi-1.0.0-arm64-app.zip runtime dahil uygulamadır. Arşivi açıp .app dosyasını Applications’a taşıyın ve açın. Bu Mac üzerinde geçici sunum hesabı oluşturulmuştur; hesap paket içine gömülü değildir. Yeni bilgisayar ilk kurulum formunu gösterir. Veri yolu ~/Library/Application Support/KutuphaneSistemi. Paket ad-hoc imza doğrulamasından geçti; Apple Developer ID ve notarizasyon yoktur. DMG üretimi ortamın disk aygıtı erişiminde durdu; packaging/Mac_Paketle.command kendi Terminal’inizde üretir. Sistem güvenliği genel olarak kapatılmaz.
 
 ## 28. Windows kurulum ve kullanım kılavuzu
 
-x64 EXE üretilmedi. Hedef ad KutuphaneSistemi-1.0.0-x64.exe’dir. Windows native runner’da jpackage ve uygun WiX ile üretim, ardından gerçek Windows 10/11 üzerinde kurulum, Start menüsü, Türkçe veri, yeniden açılış ve kaldırma doğrulanmalıdır. Bu oturumdaki Windows classifier kullanımı Windows’ta çalışma testi değildir.
+Windows EXE bu Mac üzerinde üretilemez. Native Windows package iş akışı windows-2022 üzerinde JDK25, Maven ve WiX ile EXE/portable ZIP üretmek için hazırlandı. Henüz uzak runner’da çalıştırılmadı; başarı iddiası yoktur. Workflow main’e alındıktan sonra Actions üzerinden elle başlatılmalıdır. Windows 10/11 kurulum, kaldırma, Türkçe veri ve yeniden açılış testi ayrıca gerekir. Veri yolu LOCALAPPDATA/KutuphaneSistemi.
 
 ## 29. Yapay zekâ kullanım bildirimi
 
-ChatGPT/Codex bu oturumda depo ve dosya karşılaştırması, mevcut testlerin yürütülmesi, hata analizi, raporlama ve belge hazırlamada kullanıldı. Kullanıcının açık talebiyle çalışma kopyasında LoanService üye doğrulaması ve ilgili testleri düzeltildi. Bu destek kaynak değişikliği içerir ve öğrenci tarafından incelenip anlaşılmalıdır. Ekip üyelerinin daha önce hangi aracı nasıl kullandığı doğrulanmadı; her üye kendi kullanımını gerçek kapsamıyla açıklamalıdır. Ders kurallarının öğrenci tarafından anlama, yeniden yazma ve açıklama yükümlülüğü geçerlidir.
+ChatGPT/Codex depo inceleme, hata ayıklama, test ve belge hazırlamada kullanıldı. Kullanıcı açıkça çalışma kopyasında üye doğrulamasının ve sonrasında eksik JavaFX/kuyruk/geçmiş/kayıt işlevlerinin tamamlanmasını istedi. Bu nedenle sunum adayında yapay zekâ destekli yeni kaynak kod ve testler vardır; yalnız belge desteği alındığı söylenemez. Ekip bu kodu incelemeli, anlayarak dersin öğrenci tarafından yeniden yazma ve açıklama kurallarına uymalıdır. Geçmiş ekip kullanımı hakkında doğrulanmamış beyan yoktur.
 
 ## 30. Kaynakça
 
-Birincil kaynaklar: kullanıcının eklediği Veri Yapıları dönem sonu proje kuralları, 4 sayfa; bu oturumda okunan görev metni; oskayfrt/Kutuphane-Odunc-Iade-Sistemi deposunun main 41ca47c ve CONTRIBUTIONS tablosundaki dal SHA’ları; yerel Maven ham kayıtları ve JUnit XML dosyaları. Depo: https://github.com/oskayfrt/Kutuphane-Odunc-Iade-Sistemi . Harici algoritma anlatımı veya doğrulanmamış performans verisi kaynak olarak kullanılmadı.
+Birincil kaynaklar: kullanıcının dört sayfalık Veri Yapıları proje kuralları ve görev metni; oskayfrt/Kutuphane-Odunc-Iade-Sistemi main 5dc90f1; yerel presentation/v1.0.0 kaynakları ve JUnit XML kayıtları. Native paketleme: Oracle JDK25 jpackage belgesi, https://docs.oracle.com/en/java/javase/25/docs/specs/man/jpackage.html . Proje: https://github.com/oskayfrt/Kutuphane-Odunc-Iade-Sistemi .
 
 ## 31. Sonuç ve değerlendirme
 
-Servis/veri yapısı/algoritma/depolama temeli test edilebilir durumdadır; ayrı adayda 102 test geçti. JavaFX’e üye/ödünç bağlantıları, kalıcılık, kuyruk, stack ve ortak algoritmaların gerçek kullanım entegrasyonu eksiktir. Boş üye tablosunda ödünç verme hatası kullanıcının açık talebiyle çalışma kopyasında düzeltildi ve test edildi; GitHub’a gönderilmedi. Native paketler ve gerçek platform testleri olmadan proje kapatılmış veya v1.0.0 yayımlanmış sayılamaz. Bu belge final öncesi doğrulanmış durum raporudur.
+Main üzerinde 102 test; geliştirilmiş yerel sunum adayında 112 test geçti. Mac uygulamasının gerçek ödünç/iade, FIFO/LIFO ve yeniden açılış akışı doğrulandı. Taşınabilir Mac paketi hazırdır. DMG üretimi ve Windows EXE/masaüstü doğrulaması tamamlanmadığından iki platformlu final release tamamlandı denemez. Sunum geliştirmesi henüz GitHub main’e alınmamıştır.

@@ -9,6 +9,10 @@ import javafx.scene.layout.*;
 import tr.edu.kutuphane.datastructures.DynamicArray;
 import tr.edu.kutuphane.model.Book;
 import tr.edu.kutuphane.service.BookService;
+import tr.edu.kutuphane.service.LibraryWorkspace;
+import tr.edu.kutuphane.algorithms.SearchAlgorithms;
+import tr.edu.kutuphane.algorithms.SortAlgorithms;
+import java.io.IOException;
 
 final class FxCatalog extends VBox {
     private static final int PAGE_SIZE = 5;
@@ -22,11 +26,19 @@ final class FxCatalog extends VBox {
     private final Button next = new Button("›");
     private String activeQuery = "";
     private int page;
+    private final LibraryWorkspace work;
+    private final ComboBox<String> searchMode = new ComboBox<>();
+    private final ComboBox<String> sortMode = new ComboBox<>();
 
     FxCatalog(BookService service, boolean editable) {
+        this(service, editable, null);
+    }
+
+    FxCatalog(BookService service, boolean editable, LibraryWorkspace work) {
         super(12);
         this.service = service;
         this.editable = editable;
+        this.work = work;
         getStyleClass().add("workspace");
         HBox header = new HBox(12, FxLibrary.heading(editable ? "Kitap yönetimi" : "Katalog"));
         if (editable) {
@@ -49,8 +61,15 @@ final class FxCatalog extends VBox {
             if (event.getCode() == KeyCode.ESCAPE) clearSearch();
         });
         HBox queryRow = new HBox(8, query, search, clear);
+        searchMode.getItems().addAll("Genel arama", "Başlık — doğrusal", "ISBN — ikili");
+        searchMode.setValue("Genel arama"); searchMode.setAccessibleText("Arama algoritması");
+        sortMode.getItems().addAll("Kayıt sırası", "Başlık — merge", "Yazar — insertion", "ISBN — bubble");
+        sortMode.setValue("Kayıt sırası"); sortMode.setAccessibleText("Sıralama algoritması");
+        searchMode.setOnAction(event -> search());
+        sortMode.setOnAction(event -> { page = 0; refresh(); });
         HBox.setHgrow(query, Priority.ALWAYS);
         table.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY);
+        table.getColumns().add(column("Kimlik", Book::id));
         table.getColumns().add(column("Kitap adı", Book::title));
         table.getColumns().add(column("Yazar", Book::author));
         table.getColumns().add(column("ISBN", Book::isbn));
@@ -65,7 +84,7 @@ final class FxCatalog extends VBox {
         Region spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
         HBox footer = new HBox(10, status, spacer, previous, pageLabel, next);
-        getChildren().addAll(header, queryRow, table, footer);
+        getChildren().addAll(header, queryRow, new HBox(8, searchMode, sortMode), table, footer);
         refresh();
     }
 
@@ -111,7 +130,19 @@ final class FxCatalog extends VBox {
     }
 
     void refresh() {
-        DynamicArray<Book> matches = service.search(activeQuery);
+        DynamicArray<Book> matches;
+        if (activeQuery.isEmpty() || "Genel arama".equals(searchMode.getValue())) matches = service.search(activeQuery);
+        else if ("Başlık — doğrusal".equals(searchMode.getValue())) matches = SearchAlgorithms.linearSearchByTitle(service.findAll(), activeQuery);
+        else {
+            var sorted = service.findAll();
+            SortAlgorithms.mergeSort(sorted, SortAlgorithms.BY_ISBN);
+            int found = SearchAlgorithms.binarySearchByIsbn(sorted, activeQuery);
+            matches = new DynamicArray<>();
+            if (found != SearchAlgorithms.NOT_FOUND) matches.add(sorted.get(found));
+        }
+        if ("Başlık — merge".equals(sortMode.getValue())) SortAlgorithms.mergeSort(matches, SortAlgorithms.BY_TITLE);
+        else if ("Yazar — insertion".equals(sortMode.getValue())) SortAlgorithms.insertionSort(matches, SortAlgorithms.BY_AUTHOR);
+        else if ("ISBN — bubble".equals(sortMode.getValue())) SortAlgorithms.bubbleSort(matches, SortAlgorithms.BY_ISBN);
         int pages = Math.max(1, (matches.size() + PAGE_SIZE - 1) / PAGE_SIZE);
         page = Math.max(0, Math.min(page, pages - 1));
         int start = page * PAGE_SIZE;
@@ -150,6 +181,7 @@ final class FxCatalog extends VBox {
                 int copies = Integer.parseInt(stock.getText().strip());
                 if (book == null) service.add(new Book(id.getText(), title.getText(), author.getText(), isbn.getText(), copies, copies));
                 else service.update(book.id(), title.getText(), author.getText(), isbn.getText(), copies);
+                persist(book == null ? "Kitap eklendi: " + id.getText() : "Kitap güncellendi: " + book.id());
                 if (book == null) clearSearch();
                 else refresh();
             } catch (NumberFormatException invalidStock) {
@@ -168,13 +200,22 @@ final class FxCatalog extends VBox {
         confirmation.initOwner(getScene().getWindow());
         confirmation.showAndWait().filter(ButtonType.YES::equals).ifPresent(answer -> {
             try {
-                service.remove(book.id());
+                if (work != null) work.removeBook(book.id());
+                else service.remove(book.id());
                 refresh();
-            } catch (IllegalArgumentException error) {
+            } catch (IllegalArgumentException | IOException error) {
                 Alert alert = new Alert(Alert.AlertType.ERROR, error.getMessage());
                 alert.initOwner(getScene().getWindow());
                 alert.showAndWait();
             }
         });
+    }
+
+    private void persist(String description) {
+        if (work == null) return;
+        try { work.changed(description); }
+        catch (IOException error) {
+            new Alert(Alert.AlertType.ERROR, "İşlem bellekte yapıldı, kaydedilemedi. Kayıt / Yükleme ekranından tekrar deneyin. " + error.getMessage()).showAndWait();
+        }
     }
 }

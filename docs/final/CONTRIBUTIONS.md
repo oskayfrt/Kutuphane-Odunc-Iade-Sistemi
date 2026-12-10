@@ -12,3 +12,6 @@ Katkı, yalnız commit sayısıyla değerlendirilmedi. Dosya kapsamı, servis/te
 ## Bu oturumdaki yardımcı çalışma
 
 ChatGPT/Codex: depo inceleme, mevcut kaynaklardan test adayı oluşturma, mevcut testleri çalıştırma, eksik/hata raporlama, teknik belge ve sunum notu hazırlama. Kullanıcının açık talebiyle LoanService üye doğrulama hatası ve testleri çalışma kopyasında düzeltildi; GitHub’a gönderilmedi. Önceki ekip yapay zekâ kullanımı bilinmiyor; ekip kendi bildirimini doğrulamalıdır.
+
+## Sunum adayı ek çalışması
+Kullanıcının açık talebiyle ChatGPT/Codex desteğiyle LibraryWorkspace, FxOperations, JavaFX bağlantıları, ek entegrasyon testleri ve native paketleme dosyaları oluşturuldu. Bu katkı diğer öğrencilere geriye dönük atfedilmez.

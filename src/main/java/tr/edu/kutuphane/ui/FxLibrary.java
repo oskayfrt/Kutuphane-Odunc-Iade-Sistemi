@@ -21,13 +21,15 @@ import tr.edu.kutuphane.service.AccountService.Session;
 import tr.edu.kutuphane.service.BookService;
 import tr.edu.kutuphane.service.LoanService;
 import tr.edu.kutuphane.service.MemberService;
+import tr.edu.kutuphane.service.LibraryWorkspace;
 
 public final class FxLibrary extends Application {
     private enum Mode { SETUP, LOGIN, REGISTER }
 
-    private final BookService books = new BookService();
-    private final MemberService members = new MemberService();
-    private final LoanService loans = new LoanService(books, members);
+    private BookService books;
+    private MemberService members;
+    private LoanService loans;
+    private LibraryWorkspace work;
     private final StackPane root = new StackPane();
     private AccountService accounts;
     private Session session;
@@ -47,17 +49,32 @@ public final class FxLibrary extends Application {
         });
         stage.setScene(scene);
         try {
-            accounts = new AccountService(Path.of("data", "accounts.properties"));
+            work = new LibraryWorkspace(LibraryWorkspace.defaultDirectory());
+            books = work.books;
+            members = work.members;
+            loans = work.loans;
+            accounts = new AccountService(work.directory().resolve("accounts.properties"));
             login(accounts.needsSetup() ? Mode.SETUP : Mode.LOGIN);
         } catch (IOException | IllegalArgumentException error) {
-            show(new Label("Yerel hesap dosyası açılamadı."));
+            Label message = new Label("Yerel veriler açılamadı: " + error.getMessage());
+            message.setWrapText(true);
+            show(message);
         }
+        stage.setOnCloseRequest(event -> {
+            if (work == null) return;
+            try { work.save(); }
+            catch (IOException error) {
+                event.consume();
+                new Alert(Alert.AlertType.ERROR, "Kayıt başarısız; uygulama açık tutuldu. " + error.getMessage()).showAndWait();
+            }
+        });
         stage.show();
         stage.centerOnScreen();
     }
 
-    @Override public void stop() {
+    @Override public void stop() throws Exception {
         if (session != null) session.close();
+        if (work != null) work.close();
     }
 
     private void login(Mode mode) {
@@ -118,7 +135,7 @@ public final class FxLibrary extends Application {
     private void workspace() {
         boolean staff = session.role().canManageLibrary();
         String catalogueName = staff ? "Kitap yönetimi" : "Katalog";
-        FxCatalog catalogue = new FxCatalog(books, staff);
+        FxCatalog catalogue = new FxCatalog(books, staff, work);
         BorderPane layout = new BorderPane();
         StackPane content = new StackPane();
         content.getStyleClass().add("workspace");
@@ -156,10 +173,11 @@ public final class FxLibrary extends Application {
 
         if (staff) {
             navigation.getChildren().add(section("YÖNETİM"));
-            link(navigation, group, "Üye yönetimi", () -> module(content, "Üye yönetimi", "Kayıtlı üye: " + members.count()));
-            link(navigation, group, "Ödünç / İade", () -> module(content, "Ödünç / İade", "Kayıtlı ödünç: " + loans.count()));
-            link(navigation, group, "Bekleme kuyruğu", () -> module(content, "Bekleme kuyruğu", "Bu modül geliştirme aşamasında."));
-            link(navigation, group, "Kayıt / Yükleme", () -> module(content, "Kayıt / Yükleme", "Bu modül geliştirme aşamasında."));
+            link(navigation, group, "Üye yönetimi", () -> content.getChildren().setAll(FxOperations.members(work)));
+            link(navigation, group, "Ödünç / İade", () -> content.getChildren().setAll(FxOperations.loans(work)));
+            link(navigation, group, "Bekleme kuyruğu", () -> content.getChildren().setAll(FxOperations.queue(work)));
+            link(navigation, group, "İşlem geçmişi", () -> content.getChildren().setAll(FxOperations.history(work)));
+            link(navigation, group, "Kayıt / Yükleme", () -> content.getChildren().setAll(FxOperations.storage(work)));
         }
         Label username = new Label(session.username());
         username.setWrapText(true);
