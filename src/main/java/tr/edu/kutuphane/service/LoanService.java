@@ -4,7 +4,6 @@ import tr.edu.kutuphane.datastructures.LinkedListCustom;
 import tr.edu.kutuphane.model.Book;
 import tr.edu.kutuphane.model.Loan;
 
-import java.lang.reflect.Method;
 import java.time.LocalDate;
 import java.util.Locale;
 import java.util.Objects;
@@ -127,7 +126,7 @@ public class LoanService {
             throw new IllegalArgumentException("Bu ödünç işlem kimliği zaten kayıtlı: " + cleanLoanId);
         }
 
-        // 1. Üye varlığını kontrol et (MemberService tamamlandığında otomatik denetler)
+        // 1. Üye deposu boş olsa da kayıtlı üye varlığını doğrula.
         validateMemberExists(cleanMemberId);
 
         // 2. Kitap varlığını kontrol et
@@ -364,25 +363,10 @@ public class LoanService {
         return value.strip();
     }
 
-    /**
-     * 2. kişi MemberService içerisine findById metodunu eklediğinde ve üye kaydı bulunduğunda
-     * üyenin sistemde kayıtlı olup olmadığını denetler.
-     */
+    /** Üye bulunmadan stok veya ödünç kaydı değiştirilmesine izin vermez. */
     private void validateMemberExists(String memberId) {
-        if (memberService.count() <= 0) {
-            return;
-        }
-        try {
-            Method findById = memberService.getClass().getMethod("findById", String.class);
-            Object member = findById.invoke(memberService, memberId);
-            if (member == null) {
-                throw new IllegalArgumentException("Üye bulunamadı: " + memberId);
-            }
-        } catch (NoSuchMethodException ignored) {
-            // MemberService.findById henüz 2. kişi tarafından eklenmemişse engelleme yapma
-        } catch (IllegalArgumentException e) {
-            throw e;
-        } catch (Exception ignored) {
+        if (memberService.findById(memberId) == null) {
+            throw new IllegalArgumentException("Üye bulunamadı: " + memberId);
         }
     }
 }

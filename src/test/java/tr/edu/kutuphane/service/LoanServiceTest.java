@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Test;
 import tr.edu.kutuphane.datastructures.LinkedListCustom;
 import tr.edu.kutuphane.model.Book;
 import tr.edu.kutuphane.model.Loan;
+import tr.edu.kutuphane.model.Member;
 
 import java.time.LocalDate;
 
@@ -24,6 +25,28 @@ class LoanServiceTest {
 
         bookService.add(new Book("B1", "Veri Yapıları", "Yazar A", "9781234567890", 2, 2));
         bookService.add(new Book("B2", "Algoritmalar", "Yazar B", "9780987654321", 1, 1));
+        memberService.add(new Member("M1", "Örnek Üye Bir", "m1@example.invalid"));
+        memberService.add(new Member("M2", "Örnek Üye İki", "m2@example.invalid"));
+    }
+
+    @Test
+    void borrowingWithEmptyMemberStoreMustNotChangeStockOrHistory() {
+        LoanService service = new LoanService(bookService, new MemberService());
+        assertThrows(IllegalArgumentException.class, () ->
+                service.borrowBook("B1", "MISSING"));
+        assertEquals(0, service.count());
+        assertEquals(2, bookService.findById("B1").availableStock());
+    }
+
+    @Test
+    void borrowingWithUnknownMemberMustNotChangeExistingLoansOrStock() {
+        loanService.borrowBook("B1", "M1");
+        assertThrows(IllegalArgumentException.class, () ->
+                loanService.borrowBook("B1", "MISSING"));
+        assertEquals(1, loanService.count());
+        assertEquals(1, bookService.findById("B1").availableStock());
+        assertEquals(1, loanService.findByMemberId("M1").size());
+        assertTrue(loanService.findByMemberId("MISSING").isEmpty());
     }
 
     @Test
