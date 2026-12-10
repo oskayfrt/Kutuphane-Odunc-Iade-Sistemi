@@ -1,11 +1,9 @@
-# Değişiklik kaydı
+# Sunum adayı - henüz final release değil
 
-## v1.0.0 - yayımlanmadı
-
-- Ekip dalları ve yerel kopyalar karşılaştırıldı.
-- Kullanıcının açık talebiyle yerel adayda üye doğrulama hatası düzeltildi; 2 regresyon testi eklendi.
-- Mevcut öğrenci kaynaklarından ayrı test adayı hazırlandı; 102 test geçti.
-- Üye doğrulaması, JavaFX ekran bağlantıları, kuyruk/geçmiş, veri dizini ve kalıcılık eksikleri raporlandı.
-- Release entegrasyon dalı ve üç inceleme PR’ı oluşturuldu; birleştirilmedi.
-- Teknik belge, test ve akademik uygunluk raporları hazırlandı.
-- DMG/EXE ve v1.0.0 etiketi/release üretilmedi. Bu kayıt bir yayın ilanı değildir.
+- LibraryWorkspace ortak servis, veri dizini, dosya kilidi ve otomatik kalıcılık eklendi.
+- FxOperations ile gerçek JavaFX üye/ödünç/iade/kuyruk/geçmiş/kayıt ekranları bağlandı.
+- Katalogda ortak arama/sıralama algoritmaları kullanıldı; geçmiş referansı olan kayıtların silinmesi engellendi.
+- FIFO talepleri ve LIFO geçmişi yeniden açılışta korunur.
+- 10 entegrasyon testi eklendi, toplam 112 test geçti. Mac GUI temel akışı doğrulandı.
+- Runtime dahil Mac app ZIP; native paketleyici ve elle tetiklenen Windows workflow hazırlandı.
+- DMG/EXE/Windows kurulumu ve yeni kaynakların GitHub gönderimi bekliyor.

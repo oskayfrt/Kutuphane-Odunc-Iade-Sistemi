@@ -14,7 +14,7 @@ Kaynak: Kullanıcının eklediği dört sayfalık Veri Yapıları dönem sonu pr
 | 8 | GitHub ve bireysel katkı | Ortak depo ve dört modül geçmişi var; katkı niteliğinin akademik değerlendirmesi öğretim elemanına aittir. |
 | 9 | Bildirim tarihleri | 05.10.2026 takım, 12.10.2026 konu tarihleri PDF’de var; bildirimlerin gerçekleştiği doğrulanmadı. |
 | 10 | Başvuru yöntemi | Form/e-posta teslimi doğrulanmadı. |
-| 11 | Veri yapıları ve teknik beklenti | Beş özel yapı var. DynamicArray/HashTable/LinkedList servislerde kullanılıyor; Queue/Stack gerçek akışta kullanılmıyor. Koleksiyon sınırları ayrıca duyurulacak. |
+| 11 | Veri yapıları ve teknik beklenti | Beş özel yapı var. DynamicArray/HashTable/LinkedList servislerde kullanılıyor; Queue/Stack sunum adayında gerçek akışta kullanılıyor. Koleksiyon sınırları ayrıca duyurulacak. |
 | 12 | Değerlendirme ve sorumluluk | İşlev eksikleri raporlandı. Ek puan çizelgesi görülmedi; sözlü açıklama öğrencilerce yapılmalı. |
 | 13 | Takım/konu değişikliği | Değişiklik veya öğretim elemanı onayı hakkında kanıt yok. |
 | 14 | Yapay zekâ ve kaynak bildirimi | Bu oturum inceleme, test, dosya karşılaştırma ve raporlama içindir. Kullanıcının sonraki açık talebiyle yalnız LoanService üye kontrolü ve ilgili testleri düzeltildi. Önceki kullanım hakkında doğrulanmamış beyan yapılmadı. |
@@ -27,4 +27,7 @@ PDF hazır koleksiyonları veya JavaFX’i açıkça tümüyle yasaklamıyor; s�
 
 ## Açık durumlar
 
-QueueCustom ve StackCustom gerçek işlevde kullanılmadığından veri yapısını amaca uygun kullanma ölçütü tamamlanmış sayılmaz. Onaylı temel işlev listesi, takip kayıtları, teslim yöntemi ve ayrı duyurular görülmeden tam akademik uygunluk ilan edilemez.
+QueueCustom ve StackCustom sunum adayında gerçek FIFO/LIFO işlevlerine bağlanmıştır. Onaylı temel işlev listesi, takip kayıtları, teslim yöntemi ve ayrı duyurular görülmeden tam akademik uygunluk ilan edilemez.
+
+## Sunum sürümü güncellemesi
+Queue/Stack artık gerçek iş akışında kullanılmaktadır. Kullanıcının açık talebiyle yeni kaynak kod üretildi; Ders kurallarına göre öğrencilerin kodu anlayarak kendilerinin yeniden yazması ve açıklaması yükümlülüğü sürer.
