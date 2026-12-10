@@ -27,7 +27,7 @@ jobs:
           $wixBins = Get-ChildItem 'C:\Program Files (x86)' -Directory -Filter 'WiX Toolset*' | ForEach-Object { Join-Path $_.FullName 'bin' }
           foreach ($bin in $wixBins) { $bin >> $env:GITHUB_PATH }
       - name: Test and build EXE
-        run: python packaging/build_native.py --type exe
+        run: python -X utf8 packaging/build_native.py --type exe
       - uses: actions/upload-artifact@v4
         with:
           name: KutuphaneSistemi-Windows-x64
