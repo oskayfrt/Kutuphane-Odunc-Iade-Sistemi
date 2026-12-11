@@ -137,9 +137,10 @@ public final class FxLibrary extends Application {
         String catalogueName = staff ? "Kitap yönetimi" : "Katalog";
         FxCatalog catalogue = new FxCatalog(books, staff, work);
         BorderPane layout = new BorderPane();
+        layout.getStyleClass().add("library-shell");
         StackPane content = new StackPane();
-        content.getStyleClass().add("workspace");
-        layout.setCenter(new StackPane(imageLayer(backdrop("home-background.png")), content));
+        content.getStyleClass().add("workspace-host");
+        layout.setCenter(content);
         VBox navigation = new VBox(6, section("KÜTÜPHANE"));
         ToggleGroup group = new ToggleGroup();
         ToggleButton home = link(navigation, group, "Ana sayfa", () -> {
@@ -180,17 +181,39 @@ public final class FxLibrary extends Application {
             link(navigation, group, "Kayıt / Yükleme", () -> content.getChildren().setAll(FxOperations.storage(work)));
         }
         Label username = new Label(session.username());
-        username.setWrapText(true);
+        username.setWrapText(false);
+        username.getStyleClass().add("account-name");
         Label role = section(session.role().toString());
-        VBox account = new VBox(3, username, role);
-        account.getStyleClass().add("account-card");
-        if (session.role() == Role.ADMIN) {
-            MenuItem grant = new MenuItem("Personel yetkisi ver");
+        VBox identity = new VBox(3, username, role);
+        identity.setMinWidth(0);
+        HBox.setHgrow(identity, Priority.ALWAYS);
+        Label arrow = new Label("▾");
+        boolean admin = session.role() == Role.ADMIN;
+        arrow.setVisible(admin);
+        HBox accountContent = new HBox(10, identity, arrow);
+        accountContent.setAlignment(Pos.CENTER_LEFT);
+        ToggleButton account = new ToggleButton();
+        account.setGraphic(accountContent);
+        account.setAccessibleText(session.username() + " — " + session.role() + (admin ? ", hesap menüsü" : ""));
+        account.getStyleClass().add("account-toggle");
+        account.setMaxWidth(Double.MAX_VALUE);
+        account.setMinHeight(52);
+        account.setPrefHeight(52);
+        account.setMaxHeight(52);
+        accountContent.prefWidthProperty().bind(account.widthProperty().subtract(24));
+        arrow.textProperty().bind(javafx.beans.binding.Bindings.when(account.selectedProperty()).then("▴").otherwise("▾"));
+        if (!admin) account.setOnAction(event -> account.setSelected(false));
+        VBox accountArea = new VBox(6);
+        accountArea.getStyleClass().add("account-actions");
+        if (admin) {
+            Button grant = new Button("Personel yetkisi ver");
+            grant.setMaxWidth(Double.MAX_VALUE);
+            grant.visibleProperty().bind(account.selectedProperty());
+            grant.managedProperty().bind(account.selectedProperty());
             grant.setOnAction(event -> grantStaff());
-            MenuButton accountMenu = new MenuButton("Hesap işlemleri", null, grant);
-            accountMenu.setMaxWidth(Double.MAX_VALUE);
-            account.getChildren().add(accountMenu);
+            accountArea.getChildren().add(grant);
         }
+        accountArea.getChildren().add(account);
         Button logout = new Button("Çıkış yap");
         logout.setMaxWidth(Double.MAX_VALUE);
         logout.setOnAction(event -> {
@@ -200,7 +223,7 @@ public final class FxLibrary extends Application {
         });
         ScrollPane links = scroll(navigation, false);
         VBox.setVgrow(links, Priority.ALWAYS);
-        VBox sidebar = new VBox(10, heading("Kütüphane"), links, new Separator(), account, logout);
+        VBox sidebar = new VBox(10, heading("Kütüphane"), links, new Separator(), accountArea, logout);
         sidebar.getStyleClass().add("sidebar");
         sidebar.setPrefWidth(212);
         sidebar.setMinHeight(0);
