@@ -129,7 +129,7 @@ public final class FxLibrary extends Application {
                 Arrays.fill(secret, '\0');
             }
         });
-        show(new StackPane(imageLayer(backdrop("welcome-book.jpg")), card));
+        show(new StackPane(imageLayer(backdrop("closed-book.jpg")), card));
     }
 
     private void workspace() {
@@ -273,7 +273,7 @@ public final class FxLibrary extends Application {
     }
 
     private void transition(String asset, Runnable after) {
-        ImageView frames = backdrop("welcome-book.jpg");
+        ImageView frames = backdrop("library-login.zip".equals(asset) ? "closed-book.jpg" : "welcome-book.jpg");
         Button skip = new Button("Geç");
         StackPane layer = new StackPane(imageLayer(frames), skip);
         StackPane.setAlignment(skip, Pos.BOTTOM_RIGHT);
